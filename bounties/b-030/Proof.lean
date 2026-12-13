@@ -3114,7 +3114,7 @@ theorem div_spec (n d : U) (rr : Bool) (q r : U)
   have hge : kd.val ≤ kn.val := by omega
   have hge' : ¬ kn < kd := by omega
   by_cases hkn3 : kn.val < 3
-  · -- u128 native
+  · -- u128 path
     have hw2n : w n 2 = 0 := hknzero 2 (by omega) (by omega)
     have hw3n : w n 3 = 0 := hknzero 3 (by omega) (by omega)
     have hw2d : w d 2 = 0 := hkdzero 2 (by omega) (by omega)
