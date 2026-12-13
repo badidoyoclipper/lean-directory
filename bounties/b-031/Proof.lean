@@ -2,16 +2,17 @@ import OrcaWhirlpoolMath
 open Aeneas Aeneas.Std Result ControlFlow Error
 open orca_whirlpool_math
 
-@[step] theorem lo_u128_spec (a : Std.U128) :
+theorem lo_u128_spec (a : Std.U128) :
     U128.Insts.Orca_whirlpool_mathMathU256_mathLoHi.lo_u128 a ⦃ r => r.val = a.val % 2^64 ⦄ := by
   unfold U128.Insts.Orca_whirlpool_mathMathU256_mathLoHi.lo_u128
   simp [math.u256_math.U64_MAX]
   rw [show U64.rMax = 2^64 - 1 from rfl, Nat.and_two_pow_sub_one_eq_mod]
 
-@[step] theorem hi_u128_spec (a : Std.U128) :
+theorem hi_u128_spec (a : Std.U128) :
     U128.Insts.Orca_whirlpool_mathMathU256_mathLoHi.hi_u128 a ⦃ r => r.val = a.val / 2^64 ⦄ := by
   unfold U128.Insts.Orca_whirlpool_mathMathU256_mathLoHi.hi_u128
-  step*
+  have _sp_lo_u128_spec := @lo_u128_spec
+  step* <;> try clear _sp_lo_u128_spec
   · unfold math.u256_math.U64_RESOLUTION; decide
   · unfold math.u256_math.U64_RESOLUTION at r_post
     simp_all [Nat.shiftRight_eq_div_pow]
@@ -20,23 +21,30 @@ def val256 (w : math.u256_math.U256Muldiv) : Nat :=
   (w.items.val.getD 0 0#u64).val + (w.items.val.getD 1 0#u64).val * 2^64 +
   (w.items.val.getD 2 0#u64).val * 2^128 + (w.items.val.getD 3 0#u64).val * 2^192
 
-@[step] theorem u64_max_spec :
+theorem u64_max_spec :
     math.u256_math.U64_MAX ⦃ r => r.val = 2^64 - 1 ⦄ := by
   unfold math.u256_math.U64_MAX
   simp
   rfl
 
-@[step] theorem lo_spec (a : Std.U128) :
+theorem lo_spec (a : Std.U128) :
     U128.Insts.Orca_whirlpool_mathMathU256_mathLoHi.lo a ⦃ r => r.val = a.val % 2^64 ⦄ := by
   unfold U128.Insts.Orca_whirlpool_mathMathU256_mathLoHi.lo
-  step*
+  have _sp_lo_u128_spec := @lo_u128_spec
+  have _sp_hi_u128_spec := @hi_u128_spec
+  have _sp_u64_max_spec := @u64_max_spec
+  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec
   simp_all
   rw [show (18446744073709551615 : Nat) = 2^64 - 1 by norm_num, Nat.and_two_pow_sub_one_eq_mod, Nat.mod_mod]
 
-@[step] theorem hi_spec (a : Std.U128) :
+theorem hi_spec (a : Std.U128) :
     U128.Insts.Orca_whirlpool_mathMathU256_mathLoHi.hi a ⦃ r => r.val = a.val / 2^64 ⦄ := by
   unfold U128.Insts.Orca_whirlpool_mathMathU256_mathLoHi.hi
-  step*
+  have _sp_lo_u128_spec := @lo_u128_spec
+  have _sp_hi_u128_spec := @hi_u128_spec
+  have _sp_u64_max_spec := @u64_max_spec
+  have _sp_lo_spec := @lo_spec
+  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec
   · unfold math.u256_math.U64_RESOLUTION; decide
   · unfold math.u256_math.U64_RESOLUTION at *
     simp_all [Nat.shiftRight_eq_div_pow]
@@ -59,10 +67,15 @@ theorem or_mul_two_pow (x y : Nat) (hy : y < 2^64) : (x * 2^64) ||| y = x * 2^64
   rw [h1, h2] at h3
   omega
 
-@[step] theorem hi_lo_spec (hi lo : Std.U64) :
+theorem hi_lo_spec (hi lo : Std.U64) :
     math.u256_math.hi_lo hi lo ⦃ r => r.val = hi.val * 2^64 + lo.val ⦄ := by
   unfold math.u256_math.hi_lo
-  step*
+  have _sp_lo_u128_spec := @lo_u128_spec
+  have _sp_hi_u128_spec := @hi_u128_spec
+  have _sp_u64_max_spec := @u64_max_spec
+  have _sp_lo_spec := @lo_spec
+  have _sp_hi_spec := @hi_spec
+  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec
   · unfold math.u256_math.U64_RESOLUTION; decide
   · unfold math.u256_math.U64_RESOLUTION at *
     simp_all [Nat.shiftLeft_eq]
@@ -72,10 +85,16 @@ theorem or_mul_two_pow (x y : Nat) (hy : y < 2^64) : (x * 2^64) ||| y = x * 2^64
     show hi.val * 2^64 % 2^128 ||| lo.val = hi.val * 2^64 + lo.val
     rw [Nat.mod_eq_of_lt (by omega), or_mul_two_pow _ _ hlo]
 
-@[step] theorem new_spec (h l : Std.U128) :
+theorem new_spec (h l : Std.U128) :
     math.u256_math.U256Muldiv.new h l ⦃ w => val256 w = h.val * 2^128 + l.val ⦄ := by
   unfold math.u256_math.U256Muldiv.new
-  step*
+  have _sp_lo_u128_spec := @lo_u128_spec
+  have _sp_hi_u128_spec := @hi_u128_spec
+  have _sp_u64_max_spec := @u64_max_spec
+  have _sp_lo_spec := @lo_spec
+  have _sp_hi_spec := @hi_spec
+  have _sp_hi_lo_spec := @hi_lo_spec
+  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec
   simp [val256]
   have hl : l.val = l.val % 2^64 + 2^64 * (l.val / 2^64) := (Nat.mod_add_div l.val (2^64)).symm
   have hh : h.val = h.val % 2^64 + 2^64 * (h.val / 2^64) := (Nat.mod_add_div h.val (2^64)).symm
@@ -85,7 +104,14 @@ set_option maxHeartbeats 1000000 in
 theorem mul_u256_spec (a b : Std.U128) :
     math.u256_math.mul_u256 a b ⦃ w => val256 w = a.val * b.val ⦄ := by
   unfold math.u256_math.mul_u256
-  step*
+  have _sp_lo_u128_spec := @lo_u128_spec
+  have _sp_hi_u128_spec := @hi_u128_spec
+  have _sp_u64_max_spec := @u64_max_spec
+  have _sp_lo_spec := @lo_spec
+  have _sp_hi_spec := @hi_spec
+  have _sp_hi_lo_spec := @hi_lo_spec
+  have _sp_new_spec := @new_spec
+  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec
   · have haB : a.val < 2^128 := a.hBounds
     have hbB : b.val < 2^128 := b.hBounds
     have h1 : i.val < 2^64 := by omega
@@ -185,18 +211,33 @@ theorem val256_lt (w : math.u256_math.U256Muldiv) : val256 w < 2^256 := by
   have h2 := word_lt w 2; have h3 := word_lt w 3
   nlinarith
 
-@[step] theorem copy_spec (w : math.u256_math.U256Muldiv) :
+theorem copy_spec (w : math.u256_math.U256Muldiv) :
     math.u256_math.U256Muldiv.copy w ⦃ w' => w' = w ⦄ := by
   unfold math.u256_math.U256Muldiv.copy
-  step*
+  have _sp_lo_u128_spec := @lo_u128_spec
+  have _sp_hi_u128_spec := @hi_u128_spec
+  have _sp_u64_max_spec := @u64_max_spec
+  have _sp_lo_spec := @lo_spec
+  have _sp_hi_spec := @hi_spec
+  have _sp_hi_lo_spec := @hi_lo_spec
+  have _sp_new_spec := @new_spec
+  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec
   simp_all [Array.from_slice, Array.to_slice]
 
-@[step] theorem update_word_items (w : math.u256_math.U256Muldiv) (i : Std.Usize)
+theorem update_word_items (w : math.u256_math.U256Muldiv) (i : Std.Usize)
     (v : Std.U64) (hi : i.val < 4) :
     math.u256_math.U256Muldiv.update_word w i v
       ⦃ w' => w'.items.val = w.items.val.set i.val v ⦄ := by
   unfold math.u256_math.U256Muldiv.update_word
-  step*
+  have _sp_lo_u128_spec := @lo_u128_spec
+  have _sp_hi_u128_spec := @hi_u128_spec
+  have _sp_u64_max_spec := @u64_max_spec
+  have _sp_lo_spec := @lo_spec
+  have _sp_hi_spec := @hi_spec
+  have _sp_hi_lo_spec := @hi_lo_spec
+  have _sp_new_spec := @new_spec
+  have _sp_copy_spec := @copy_spec
+  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_copy_spec
 
 theorem items_eq (w : math.u256_math.U256Muldiv) :
     ∃ a b c d : Std.U64, w.items.val = [a, b, c, d] := by
@@ -242,7 +283,16 @@ theorem shift_word_right_loop_spec (w : math.u256_math.U256Muldiv)
   · rintro ⟨iter, result⟩ ⟨hend, hstart, hinv⟩
     simp only [] at hend hstart hinv
     unfold math.u256_math.U256Muldiv.shift_word_right_loop.body
-    step*
+    have _sp_lo_u128_spec := @lo_u128_spec
+    have _sp_hi_u128_spec := @hi_u128_spec
+    have _sp_u64_max_spec := @u64_max_spec
+    have _sp_lo_spec := @lo_spec
+    have _sp_hi_spec := @hi_spec
+    have _sp_hi_lo_spec := @hi_lo_spec
+    have _sp_new_spec := @new_spec
+    have _sp_copy_spec := @copy_spec
+    have _sp_update_word_items := @update_word_items
+    step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_copy_spec _sp_update_word_items
     · have hstart3 : iter.start.val = 3 := by
         by_cases h : iter.start.val < iter.end.val
         · simp [h] at o_post
@@ -303,12 +353,21 @@ theorem or_add_mul_pow (x y n : Nat) (hx : x < 2^n) :
   rw [Nat.mul_comm (2^n) y] at h3
   omega
 
-@[step] theorem shift_word_right_spec (w : math.u256_math.U256Muldiv) :
+theorem shift_word_right_spec (w : math.u256_math.U256Muldiv) :
     math.u256_math.U256Muldiv.shift_word_right w
       ⦃ w' => val256 w' = val256 w / 2^64 ∧ ∀ j, j < 4 →
         word w' j = if j < 3 then word w (j + 1) else 0 ⦄ := by
   unfold math.u256_math.U256Muldiv.shift_word_right
-  step*
+  have _sp_lo_u128_spec := @lo_u128_spec
+  have _sp_hi_u128_spec := @hi_u128_spec
+  have _sp_u64_max_spec := @u64_max_spec
+  have _sp_lo_spec := @lo_spec
+  have _sp_hi_spec := @hi_spec
+  have _sp_hi_lo_spec := @hi_lo_spec
+  have _sp_new_spec := @new_spec
+  have _sp_copy_spec := @copy_spec
+  have _sp_update_word_items := @update_word_items
+  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_copy_spec _sp_update_word_items
   · unfold math.u256_math.NUM_WORDS; simp
   · apply shift_word_right_loop_spec
     · show i.val = 3
@@ -344,7 +403,17 @@ theorem shift_right_loop1_spec (w : math.u256_math.U256Muldiv)
   · rintro ⟨iter, result⟩ ⟨hend, hstart, hinv⟩
     simp only [] at hend hstart hinv
     unfold math.u256_math.U256Muldiv.shift_right_loop1.body
-    step*
+    have _sp_lo_u128_spec := @lo_u128_spec
+    have _sp_hi_u128_spec := @hi_u128_spec
+    have _sp_u64_max_spec := @u64_max_spec
+    have _sp_lo_spec := @lo_spec
+    have _sp_hi_spec := @hi_spec
+    have _sp_hi_lo_spec := @hi_lo_spec
+    have _sp_new_spec := @new_spec
+    have _sp_copy_spec := @copy_spec
+    have _sp_update_word_items := @update_word_items
+    have _sp_shift_word_right_spec := @shift_word_right_spec
+    step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec
     · simp [math.u256_math.U64_RESOLUTION]
       omega
     · simp [math.u256_math.U64_RESOLUTION] at i5_post
@@ -422,7 +491,17 @@ theorem shift_right_loop0_spec (w : math.u256_math.U256Muldiv)
       ∀ j, j < 4 → word p.2 j = if j < 3 then word w (j + 1) else 0)
   · rintro ⟨shift, result⟩ hinv
     unfold math.u256_math.U256Muldiv.shift_right_loop0.body
-    step*
+    have _sp_lo_u128_spec := @lo_u128_spec
+    have _sp_hi_u128_spec := @hi_u128_spec
+    have _sp_u64_max_spec := @u64_max_spec
+    have _sp_lo_spec := @lo_spec
+    have _sp_hi_spec := @hi_spec
+    have _sp_hi_lo_spec := @hi_lo_spec
+    have _sp_new_spec := @new_spec
+    have _sp_copy_spec := @copy_spec
+    have _sp_update_word_items := @update_word_items
+    have _sp_shift_word_right_spec := @shift_word_right_spec
+    step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec
     · rcases hinv with ⟨hshift, rfl⟩ | ⟨hshift, hval, hwords⟩
       · show ((shift_amount1.val = 96 ∧ result1 = result) ∨
             (shift_amount1.val = 32 ∧ val256 result1 = val256 result / 2^64 ∧
@@ -451,7 +530,7 @@ theorem shift_right_loop0_spec (w : math.u256_math.U256Muldiv)
       · exact ⟨hshift, hval, hwords⟩
   · exact hinv
 
-@[step] theorem rev_next_spec
+theorem rev_next_spec
     (iter : core.iter.adapters.rev.Rev (core.ops.range.Range Std.Usize)) :
     core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.next
       (core.ops.range.Range.Insts.DoubleEndedIterator
@@ -508,7 +587,18 @@ theorem num_words_loop_spec (w : math.u256_math.U256Muldiv)
       (n.val = 0 ∨ word w (n.val - 1) ≠ 0))
   · intro iter hinv
     unfold math.u256_math.U256Muldiv.num_words_loop.body
-    step*
+    have _sp_lo_u128_spec := @lo_u128_spec
+    have _sp_hi_u128_spec := @hi_u128_spec
+    have _sp_u64_max_spec := @u64_max_spec
+    have _sp_lo_spec := @lo_spec
+    have _sp_hi_spec := @hi_spec
+    have _sp_hi_lo_spec := @hi_lo_spec
+    have _sp_new_spec := @new_spec
+    have _sp_copy_spec := @copy_spec
+    have _sp_update_word_items := @update_word_items
+    have _sp_shift_word_right_spec := @shift_word_right_spec
+    have _sp_rev_next_spec := @rev_next_spec
+    step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_rev_next_spec
     · by_cases hlt : iter.iter.start.val < iter.iter.end.val
       · simp only [hlt, ↓reduceIte] at o_post
         obtain ⟨i, ho, -⟩ := o_post
@@ -592,22 +682,50 @@ theorem num_words_loop_spec (w : math.u256_math.U256Muldiv)
         simp_all
   · exact ⟨hstart, hend, hinv⟩
 
-attribute [step] mul_u256_spec shift_right_loop0_spec shift_right_loop1_spec
 
-@[step] theorem num_words_spec (w : math.u256_math.U256Muldiv) :
+theorem num_words_spec (w : math.u256_math.U256Muldiv) :
     math.u256_math.U256Muldiv.num_words w
       ⦃ n => n.val ≤ 4 ∧ (∀ j, n.val ≤ j → j < 4 → word w j = 0) ∧
         (n.val = 0 ∨ word w (n.val - 1) ≠ 0) ⦄ := by
   unfold math.u256_math.U256Muldiv.num_words
-  step*
+  have _sp_lo_u128_spec := @lo_u128_spec
+  have _sp_hi_u128_spec := @hi_u128_spec
+  have _sp_u64_max_spec := @u64_max_spec
+  have _sp_lo_spec := @lo_spec
+  have _sp_hi_spec := @hi_spec
+  have _sp_hi_lo_spec := @hi_lo_spec
+  have _sp_new_spec := @new_spec
+  have _sp_mul_u256_spec := @mul_u256_spec
+  have _sp_copy_spec := @copy_spec
+  have _sp_update_word_items := @update_word_items
+  have _sp_shift_word_right_spec := @shift_word_right_spec
+  have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+  have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+  have _sp_rev_next_spec := @rev_next_spec
+  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec
   apply num_words_loop_spec <;> simp_all
 
-@[step] theorem try_into_u128_spec (w : math.u256_math.U256Muldiv)
+theorem try_into_u128_spec (w : math.u256_math.U256Muldiv)
     (h : val256 w < 2^128) :
     math.u256_math.U256Muldiv.try_into_u128 w
       ⦃ r => ∃ x, r = core.result.Result.Ok x ∧ x.val = val256 w ⦄ := by
   unfold math.u256_math.U256Muldiv.try_into_u128
-  step*
+  have _sp_lo_u128_spec := @lo_u128_spec
+  have _sp_hi_u128_spec := @hi_u128_spec
+  have _sp_u64_max_spec := @u64_max_spec
+  have _sp_lo_spec := @lo_spec
+  have _sp_hi_spec := @hi_spec
+  have _sp_hi_lo_spec := @hi_lo_spec
+  have _sp_new_spec := @new_spec
+  have _sp_mul_u256_spec := @mul_u256_spec
+  have _sp_copy_spec := @copy_spec
+  have _sp_update_word_items := @update_word_items
+  have _sp_shift_word_right_spec := @shift_word_right_spec
+  have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+  have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+  have _sp_rev_next_spec := @rev_next_spec
+  have _sp_num_words_spec := @num_words_spec
+  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec
   · exfalso
     rename_i hgt
     have hv := val256_eq w
@@ -669,11 +787,27 @@ attribute [step] mul_u256_spec shift_right_loop0_spec shift_right_loop1_spec
     rw [hi6, hv, hw2, hw3]
     ring
 
-@[step] theorem shift_right_96_spec (w : math.u256_math.U256Muldiv) :
+theorem shift_right_96_spec (w : math.u256_math.U256Muldiv) :
     math.u256_math.U256Muldiv.shift_right w 96#u32
       ⦃ w' => val256 w' = val256 w / 2^96 ⦄ := by
   unfold math.u256_math.U256Muldiv.shift_right
-  step*
+  have _sp_lo_u128_spec := @lo_u128_spec
+  have _sp_hi_u128_spec := @hi_u128_spec
+  have _sp_u64_max_spec := @u64_max_spec
+  have _sp_lo_spec := @lo_spec
+  have _sp_hi_spec := @hi_spec
+  have _sp_hi_lo_spec := @hi_lo_spec
+  have _sp_new_spec := @new_spec
+  have _sp_mul_u256_spec := @mul_u256_spec
+  have _sp_copy_spec := @copy_spec
+  have _sp_update_word_items := @update_word_items
+  have _sp_shift_word_right_spec := @shift_word_right_spec
+  have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+  have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+  have _sp_rev_next_spec := @rev_next_spec
+  have _sp_num_words_spec := @num_words_spec
+  have _sp_try_into_u128_spec := @try_into_u128_spec
+  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec
   · exact w
   · have hres : math.u256_math.U64_RESOLUTION.val = 64 := by
       unfold math.u256_math.U64_RESOLUTION; rfl
@@ -690,13 +824,45 @@ attribute [step] mul_u256_spec shift_right_loop0_spec shift_right_loop1_spec
       simp [math.u256_math.NUM_WORDS]
     scalar_tac
   · exact Or.inl ⟨rfl, result_post⟩
-  · step*
+  · have _sp_lo_u128_spec := @lo_u128_spec
+    have _sp_hi_u128_spec := @hi_u128_spec
+    have _sp_u64_max_spec := @u64_max_spec
+    have _sp_lo_spec := @lo_spec
+    have _sp_hi_spec := @hi_spec
+    have _sp_hi_lo_spec := @hi_lo_spec
+    have _sp_new_spec := @new_spec
+    have _sp_mul_u256_spec := @mul_u256_spec
+    have _sp_copy_spec := @copy_spec
+    have _sp_update_word_items := @update_word_items
+    have _sp_shift_word_right_spec := @shift_word_right_spec
+    have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+    have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+    have _sp_rev_next_spec := @rev_next_spec
+    have _sp_num_words_spec := @num_words_spec
+    have _sp_try_into_u128_spec := @try_into_u128_spec
+    step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec
     · exact result1
     · simp [math.u256_math.NUM_WORDS] at i2_post ⊢
       omega
     · intro j hj
       simp
-    · step*
+    · have _sp_lo_u128_spec := @lo_u128_spec
+      have _sp_hi_u128_spec := @hi_u128_spec
+      have _sp_u64_max_spec := @u64_max_spec
+      have _sp_lo_spec := @lo_spec
+      have _sp_hi_spec := @hi_spec
+      have _sp_hi_lo_spec := @hi_lo_spec
+      have _sp_new_spec := @new_spec
+      have _sp_mul_u256_spec := @mul_u256_spec
+      have _sp_copy_spec := @copy_spec
+      have _sp_update_word_items := @update_word_items
+      have _sp_shift_word_right_spec := @shift_word_right_spec
+      have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+      have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+      have _sp_rev_next_spec := @rev_next_spec
+      have _sp_num_words_spec := @num_words_spec
+      have _sp_try_into_u128_spec := @try_into_u128_spec
+      step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec
       have hval1 : val256 result1 = val256 w / 2^64 := shift_amount1_post1
       have hwords1 := shift_amount1_post2
       have hlt : val256 result1 < 2^192 := by
@@ -739,12 +905,29 @@ attribute [step] mul_u256_spec shift_right_loop0_spec shift_right_loop1_spec
       simp only [Nat.div_one, add_zero]
       omega
 
-@[step] theorem mul_shift_96_spec (a b : Std.U128)
+theorem mul_shift_96_spec (a b : Std.U128)
     (h : (a.val * b.val) / 2^96 < 2^128) :
     math.tick_math.mul_shift_96 a b
       ⦃ r => r.val = (a.val * b.val) / 2^96 ⦄ := by
   unfold math.tick_math.mul_shift_96
-  step*
+  have _sp_lo_u128_spec := @lo_u128_spec
+  have _sp_hi_u128_spec := @hi_u128_spec
+  have _sp_u64_max_spec := @u64_max_spec
+  have _sp_lo_spec := @lo_spec
+  have _sp_hi_spec := @hi_spec
+  have _sp_hi_lo_spec := @hi_lo_spec
+  have _sp_new_spec := @new_spec
+  have _sp_mul_u256_spec := @mul_u256_spec
+  have _sp_copy_spec := @copy_spec
+  have _sp_update_word_items := @update_word_items
+  have _sp_shift_word_right_spec := @shift_word_right_spec
+  have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+  have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+  have _sp_rev_next_spec := @rev_next_spec
+  have _sp_num_words_spec := @num_words_spec
+  have _sp_try_into_u128_spec := @try_into_u128_spec
+  have _sp_shift_right_96_spec := @shift_right_96_spec
+  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec
 def cPos : Nat → Nat
   | 0 => 79232123823359799118286999567
   | 1 => 79236085330515764027303304731
@@ -1461,7 +1644,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
   set n := tick.val.toNat with hn_def
   have hn : n ≤ 443636 := by omega
   unfold math.tick_math.get_sqrt_price_positive_tick
-  step*
+  have _sp_lo_u128_spec := @lo_u128_spec
+  have _sp_hi_u128_spec := @hi_u128_spec
+  have _sp_u64_max_spec := @u64_max_spec
+  have _sp_lo_spec := @lo_spec
+  have _sp_hi_spec := @hi_spec
+  have _sp_hi_lo_spec := @hi_lo_spec
+  have _sp_new_spec := @new_spec
+  have _sp_mul_u256_spec := @mul_u256_spec
+  have _sp_copy_spec := @copy_spec
+  have _sp_update_word_items := @update_word_items
+  have _sp_shift_word_right_spec := @shift_word_right_spec
+  have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+  have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+  have _sp_rev_next_spec := @rev_next_spec
+  have _sp_num_words_spec := @num_words_spec
+  have _sp_try_into_u128_spec := @try_into_u128_spec
+  have _sp_shift_right_96_spec := @shift_right_96_spec
+  have _sp_mul_shift_96_spec := @mul_shift_96_spec
+  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
   have hbit0 : (i != 0#i32) = n.testBit 0 := by
     have hi : i = tick &&& 1#i32 := by
       apply IScalar.eq_of_val_eq
@@ -1481,7 +1682,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
       simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
       rfl
   · intro ratio hratio
-    step*
+    have _sp_lo_u128_spec := @lo_u128_spec
+    have _sp_hi_u128_spec := @hi_u128_spec
+    have _sp_u64_max_spec := @u64_max_spec
+    have _sp_lo_spec := @lo_spec
+    have _sp_hi_spec := @hi_spec
+    have _sp_hi_lo_spec := @hi_lo_spec
+    have _sp_new_spec := @new_spec
+    have _sp_mul_u256_spec := @mul_u256_spec
+    have _sp_copy_spec := @copy_spec
+    have _sp_update_word_items := @update_word_items
+    have _sp_shift_word_right_spec := @shift_word_right_spec
+    have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+    have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+    have _sp_rev_next_spec := @rev_next_spec
+    have _sp_num_words_spec := @num_words_spec
+    have _sp_try_into_u128_spec := @try_into_u128_spec
+    have _sp_shift_right_96_spec := @shift_right_96_spec
+    have _sp_mul_shift_96_spec := @mul_shift_96_spec
+    step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
     have hbit1 : (i1 != 0#i32) = n.testBit 1 := by
       have hi : i1 = tick &&& 2#i32 := by
         apply IScalar.eq_of_val_eq
@@ -1514,7 +1733,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
         rw [hratio]
         simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
     · intro ratio1 hratio1
-      step*
+      have _sp_lo_u128_spec := @lo_u128_spec
+      have _sp_hi_u128_spec := @hi_u128_spec
+      have _sp_u64_max_spec := @u64_max_spec
+      have _sp_lo_spec := @lo_spec
+      have _sp_hi_spec := @hi_spec
+      have _sp_hi_lo_spec := @hi_lo_spec
+      have _sp_new_spec := @new_spec
+      have _sp_mul_u256_spec := @mul_u256_spec
+      have _sp_copy_spec := @copy_spec
+      have _sp_update_word_items := @update_word_items
+      have _sp_shift_word_right_spec := @shift_word_right_spec
+      have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+      have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+      have _sp_rev_next_spec := @rev_next_spec
+      have _sp_num_words_spec := @num_words_spec
+      have _sp_try_into_u128_spec := @try_into_u128_spec
+      have _sp_shift_right_96_spec := @shift_right_96_spec
+      have _sp_mul_shift_96_spec := @mul_shift_96_spec
+      step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
       have hbit2 : (i2 != 0#i32) = n.testBit 2 := by
         have hi : i2 = tick &&& 4#i32 := by
           apply IScalar.eq_of_val_eq
@@ -1547,7 +1784,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
           rw [hratio1]
           simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
       · intro ratio2 hratio2
-        step*
+        have _sp_lo_u128_spec := @lo_u128_spec
+        have _sp_hi_u128_spec := @hi_u128_spec
+        have _sp_u64_max_spec := @u64_max_spec
+        have _sp_lo_spec := @lo_spec
+        have _sp_hi_spec := @hi_spec
+        have _sp_hi_lo_spec := @hi_lo_spec
+        have _sp_new_spec := @new_spec
+        have _sp_mul_u256_spec := @mul_u256_spec
+        have _sp_copy_spec := @copy_spec
+        have _sp_update_word_items := @update_word_items
+        have _sp_shift_word_right_spec := @shift_word_right_spec
+        have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+        have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+        have _sp_rev_next_spec := @rev_next_spec
+        have _sp_num_words_spec := @num_words_spec
+        have _sp_try_into_u128_spec := @try_into_u128_spec
+        have _sp_shift_right_96_spec := @shift_right_96_spec
+        have _sp_mul_shift_96_spec := @mul_shift_96_spec
+        step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
         have hbit3 : (i3 != 0#i32) = n.testBit 3 := by
           have hi : i3 = tick &&& 8#i32 := by
             apply IScalar.eq_of_val_eq
@@ -1580,7 +1835,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
             rw [hratio2]
             simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
         · intro ratio3 hratio3
-          step*
+          have _sp_lo_u128_spec := @lo_u128_spec
+          have _sp_hi_u128_spec := @hi_u128_spec
+          have _sp_u64_max_spec := @u64_max_spec
+          have _sp_lo_spec := @lo_spec
+          have _sp_hi_spec := @hi_spec
+          have _sp_hi_lo_spec := @hi_lo_spec
+          have _sp_new_spec := @new_spec
+          have _sp_mul_u256_spec := @mul_u256_spec
+          have _sp_copy_spec := @copy_spec
+          have _sp_update_word_items := @update_word_items
+          have _sp_shift_word_right_spec := @shift_word_right_spec
+          have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+          have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+          have _sp_rev_next_spec := @rev_next_spec
+          have _sp_num_words_spec := @num_words_spec
+          have _sp_try_into_u128_spec := @try_into_u128_spec
+          have _sp_shift_right_96_spec := @shift_right_96_spec
+          have _sp_mul_shift_96_spec := @mul_shift_96_spec
+          step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
           have hbit4 : (i4 != 0#i32) = n.testBit 4 := by
             have hi : i4 = tick &&& 16#i32 := by
               apply IScalar.eq_of_val_eq
@@ -1613,7 +1886,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
               rw [hratio3]
               simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
           · intro ratio4 hratio4
-            step*
+            have _sp_lo_u128_spec := @lo_u128_spec
+            have _sp_hi_u128_spec := @hi_u128_spec
+            have _sp_u64_max_spec := @u64_max_spec
+            have _sp_lo_spec := @lo_spec
+            have _sp_hi_spec := @hi_spec
+            have _sp_hi_lo_spec := @hi_lo_spec
+            have _sp_new_spec := @new_spec
+            have _sp_mul_u256_spec := @mul_u256_spec
+            have _sp_copy_spec := @copy_spec
+            have _sp_update_word_items := @update_word_items
+            have _sp_shift_word_right_spec := @shift_word_right_spec
+            have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+            have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+            have _sp_rev_next_spec := @rev_next_spec
+            have _sp_num_words_spec := @num_words_spec
+            have _sp_try_into_u128_spec := @try_into_u128_spec
+            have _sp_shift_right_96_spec := @shift_right_96_spec
+            have _sp_mul_shift_96_spec := @mul_shift_96_spec
+            step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
             have hbit5 : (i5 != 0#i32) = n.testBit 5 := by
               have hi : i5 = tick &&& 32#i32 := by
                 apply IScalar.eq_of_val_eq
@@ -1646,7 +1937,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
                 rw [hratio4]
                 simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
             · intro ratio5 hratio5
-              step*
+              have _sp_lo_u128_spec := @lo_u128_spec
+              have _sp_hi_u128_spec := @hi_u128_spec
+              have _sp_u64_max_spec := @u64_max_spec
+              have _sp_lo_spec := @lo_spec
+              have _sp_hi_spec := @hi_spec
+              have _sp_hi_lo_spec := @hi_lo_spec
+              have _sp_new_spec := @new_spec
+              have _sp_mul_u256_spec := @mul_u256_spec
+              have _sp_copy_spec := @copy_spec
+              have _sp_update_word_items := @update_word_items
+              have _sp_shift_word_right_spec := @shift_word_right_spec
+              have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+              have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+              have _sp_rev_next_spec := @rev_next_spec
+              have _sp_num_words_spec := @num_words_spec
+              have _sp_try_into_u128_spec := @try_into_u128_spec
+              have _sp_shift_right_96_spec := @shift_right_96_spec
+              have _sp_mul_shift_96_spec := @mul_shift_96_spec
+              step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
               have hbit6 : (i6 != 0#i32) = n.testBit 6 := by
                 have hi : i6 = tick &&& 64#i32 := by
                   apply IScalar.eq_of_val_eq
@@ -1679,7 +1988,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
                   rw [hratio5]
                   simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
               · intro ratio6 hratio6
-                step*
+                have _sp_lo_u128_spec := @lo_u128_spec
+                have _sp_hi_u128_spec := @hi_u128_spec
+                have _sp_u64_max_spec := @u64_max_spec
+                have _sp_lo_spec := @lo_spec
+                have _sp_hi_spec := @hi_spec
+                have _sp_hi_lo_spec := @hi_lo_spec
+                have _sp_new_spec := @new_spec
+                have _sp_mul_u256_spec := @mul_u256_spec
+                have _sp_copy_spec := @copy_spec
+                have _sp_update_word_items := @update_word_items
+                have _sp_shift_word_right_spec := @shift_word_right_spec
+                have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                have _sp_rev_next_spec := @rev_next_spec
+                have _sp_num_words_spec := @num_words_spec
+                have _sp_try_into_u128_spec := @try_into_u128_spec
+                have _sp_shift_right_96_spec := @shift_right_96_spec
+                have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
                 have hbit7 : (i7 != 0#i32) = n.testBit 7 := by
                   have hi : i7 = tick &&& 128#i32 := by
                     apply IScalar.eq_of_val_eq
@@ -1712,7 +2039,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
                     rw [hratio6]
                     simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
                 · intro ratio7 hratio7
-                  step*
+                  have _sp_lo_u128_spec := @lo_u128_spec
+                  have _sp_hi_u128_spec := @hi_u128_spec
+                  have _sp_u64_max_spec := @u64_max_spec
+                  have _sp_lo_spec := @lo_spec
+                  have _sp_hi_spec := @hi_spec
+                  have _sp_hi_lo_spec := @hi_lo_spec
+                  have _sp_new_spec := @new_spec
+                  have _sp_mul_u256_spec := @mul_u256_spec
+                  have _sp_copy_spec := @copy_spec
+                  have _sp_update_word_items := @update_word_items
+                  have _sp_shift_word_right_spec := @shift_word_right_spec
+                  have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                  have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                  have _sp_rev_next_spec := @rev_next_spec
+                  have _sp_num_words_spec := @num_words_spec
+                  have _sp_try_into_u128_spec := @try_into_u128_spec
+                  have _sp_shift_right_96_spec := @shift_right_96_spec
+                  have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
                   have hbit8 : (i8 != 0#i32) = n.testBit 8 := by
                     have hi : i8 = tick &&& 256#i32 := by
                       apply IScalar.eq_of_val_eq
@@ -1745,7 +2090,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
                       rw [hratio7]
                       simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
                   · intro ratio8 hratio8
-                    step*
+                    have _sp_lo_u128_spec := @lo_u128_spec
+                    have _sp_hi_u128_spec := @hi_u128_spec
+                    have _sp_u64_max_spec := @u64_max_spec
+                    have _sp_lo_spec := @lo_spec
+                    have _sp_hi_spec := @hi_spec
+                    have _sp_hi_lo_spec := @hi_lo_spec
+                    have _sp_new_spec := @new_spec
+                    have _sp_mul_u256_spec := @mul_u256_spec
+                    have _sp_copy_spec := @copy_spec
+                    have _sp_update_word_items := @update_word_items
+                    have _sp_shift_word_right_spec := @shift_word_right_spec
+                    have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                    have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                    have _sp_rev_next_spec := @rev_next_spec
+                    have _sp_num_words_spec := @num_words_spec
+                    have _sp_try_into_u128_spec := @try_into_u128_spec
+                    have _sp_shift_right_96_spec := @shift_right_96_spec
+                    have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                    step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
                     have hbit9 : (i9 != 0#i32) = n.testBit 9 := by
                       have hi : i9 = tick &&& 512#i32 := by
                         apply IScalar.eq_of_val_eq
@@ -1778,7 +2141,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
                         rw [hratio8]
                         simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
                     · intro ratio9 hratio9
-                      step*
+                      have _sp_lo_u128_spec := @lo_u128_spec
+                      have _sp_hi_u128_spec := @hi_u128_spec
+                      have _sp_u64_max_spec := @u64_max_spec
+                      have _sp_lo_spec := @lo_spec
+                      have _sp_hi_spec := @hi_spec
+                      have _sp_hi_lo_spec := @hi_lo_spec
+                      have _sp_new_spec := @new_spec
+                      have _sp_mul_u256_spec := @mul_u256_spec
+                      have _sp_copy_spec := @copy_spec
+                      have _sp_update_word_items := @update_word_items
+                      have _sp_shift_word_right_spec := @shift_word_right_spec
+                      have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                      have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                      have _sp_rev_next_spec := @rev_next_spec
+                      have _sp_num_words_spec := @num_words_spec
+                      have _sp_try_into_u128_spec := @try_into_u128_spec
+                      have _sp_shift_right_96_spec := @shift_right_96_spec
+                      have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                      step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
                       have hbit10 : (i10 != 0#i32) = n.testBit 10 := by
                         have hi : i10 = tick &&& 1024#i32 := by
                           apply IScalar.eq_of_val_eq
@@ -1811,7 +2192,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
                           rw [hratio9]
                           simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
                       · intro ratio10 hratio10
-                        step*
+                        have _sp_lo_u128_spec := @lo_u128_spec
+                        have _sp_hi_u128_spec := @hi_u128_spec
+                        have _sp_u64_max_spec := @u64_max_spec
+                        have _sp_lo_spec := @lo_spec
+                        have _sp_hi_spec := @hi_spec
+                        have _sp_hi_lo_spec := @hi_lo_spec
+                        have _sp_new_spec := @new_spec
+                        have _sp_mul_u256_spec := @mul_u256_spec
+                        have _sp_copy_spec := @copy_spec
+                        have _sp_update_word_items := @update_word_items
+                        have _sp_shift_word_right_spec := @shift_word_right_spec
+                        have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                        have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                        have _sp_rev_next_spec := @rev_next_spec
+                        have _sp_num_words_spec := @num_words_spec
+                        have _sp_try_into_u128_spec := @try_into_u128_spec
+                        have _sp_shift_right_96_spec := @shift_right_96_spec
+                        have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                        step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
                         have hbit11 : (i11 != 0#i32) = n.testBit 11 := by
                           have hi : i11 = tick &&& 2048#i32 := by
                             apply IScalar.eq_of_val_eq
@@ -1844,7 +2243,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
                             rw [hratio10]
                             simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
                         · intro ratio11 hratio11
-                          step*
+                          have _sp_lo_u128_spec := @lo_u128_spec
+                          have _sp_hi_u128_spec := @hi_u128_spec
+                          have _sp_u64_max_spec := @u64_max_spec
+                          have _sp_lo_spec := @lo_spec
+                          have _sp_hi_spec := @hi_spec
+                          have _sp_hi_lo_spec := @hi_lo_spec
+                          have _sp_new_spec := @new_spec
+                          have _sp_mul_u256_spec := @mul_u256_spec
+                          have _sp_copy_spec := @copy_spec
+                          have _sp_update_word_items := @update_word_items
+                          have _sp_shift_word_right_spec := @shift_word_right_spec
+                          have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                          have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                          have _sp_rev_next_spec := @rev_next_spec
+                          have _sp_num_words_spec := @num_words_spec
+                          have _sp_try_into_u128_spec := @try_into_u128_spec
+                          have _sp_shift_right_96_spec := @shift_right_96_spec
+                          have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                          step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
                           have hbit12 : (i12 != 0#i32) = n.testBit 12 := by
                             have hi : i12 = tick &&& 4096#i32 := by
                               apply IScalar.eq_of_val_eq
@@ -1877,7 +2294,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
                               rw [hratio11]
                               simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
                           · intro ratio12 hratio12
-                            step*
+                            have _sp_lo_u128_spec := @lo_u128_spec
+                            have _sp_hi_u128_spec := @hi_u128_spec
+                            have _sp_u64_max_spec := @u64_max_spec
+                            have _sp_lo_spec := @lo_spec
+                            have _sp_hi_spec := @hi_spec
+                            have _sp_hi_lo_spec := @hi_lo_spec
+                            have _sp_new_spec := @new_spec
+                            have _sp_mul_u256_spec := @mul_u256_spec
+                            have _sp_copy_spec := @copy_spec
+                            have _sp_update_word_items := @update_word_items
+                            have _sp_shift_word_right_spec := @shift_word_right_spec
+                            have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                            have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                            have _sp_rev_next_spec := @rev_next_spec
+                            have _sp_num_words_spec := @num_words_spec
+                            have _sp_try_into_u128_spec := @try_into_u128_spec
+                            have _sp_shift_right_96_spec := @shift_right_96_spec
+                            have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                            step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
                             have hbit13 : (i13 != 0#i32) = n.testBit 13 := by
                               have hi : i13 = tick &&& 8192#i32 := by
                                 apply IScalar.eq_of_val_eq
@@ -1910,7 +2345,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
                                 rw [hratio12]
                                 simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
                             · intro ratio13 hratio13
-                              step*
+                              have _sp_lo_u128_spec := @lo_u128_spec
+                              have _sp_hi_u128_spec := @hi_u128_spec
+                              have _sp_u64_max_spec := @u64_max_spec
+                              have _sp_lo_spec := @lo_spec
+                              have _sp_hi_spec := @hi_spec
+                              have _sp_hi_lo_spec := @hi_lo_spec
+                              have _sp_new_spec := @new_spec
+                              have _sp_mul_u256_spec := @mul_u256_spec
+                              have _sp_copy_spec := @copy_spec
+                              have _sp_update_word_items := @update_word_items
+                              have _sp_shift_word_right_spec := @shift_word_right_spec
+                              have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                              have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                              have _sp_rev_next_spec := @rev_next_spec
+                              have _sp_num_words_spec := @num_words_spec
+                              have _sp_try_into_u128_spec := @try_into_u128_spec
+                              have _sp_shift_right_96_spec := @shift_right_96_spec
+                              have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                              step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
                               have hbit14 : (i14 != 0#i32) = n.testBit 14 := by
                                 have hi : i14 = tick &&& 16384#i32 := by
                                   apply IScalar.eq_of_val_eq
@@ -1943,7 +2396,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
                                   rw [hratio13]
                                   simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
                               · intro ratio14 hratio14
-                                step*
+                                have _sp_lo_u128_spec := @lo_u128_spec
+                                have _sp_hi_u128_spec := @hi_u128_spec
+                                have _sp_u64_max_spec := @u64_max_spec
+                                have _sp_lo_spec := @lo_spec
+                                have _sp_hi_spec := @hi_spec
+                                have _sp_hi_lo_spec := @hi_lo_spec
+                                have _sp_new_spec := @new_spec
+                                have _sp_mul_u256_spec := @mul_u256_spec
+                                have _sp_copy_spec := @copy_spec
+                                have _sp_update_word_items := @update_word_items
+                                have _sp_shift_word_right_spec := @shift_word_right_spec
+                                have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                                have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                                have _sp_rev_next_spec := @rev_next_spec
+                                have _sp_num_words_spec := @num_words_spec
+                                have _sp_try_into_u128_spec := @try_into_u128_spec
+                                have _sp_shift_right_96_spec := @shift_right_96_spec
+                                have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                                step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
                                 have hbit15 : (i15 != 0#i32) = n.testBit 15 := by
                                   have hi : i15 = tick &&& 32768#i32 := by
                                     apply IScalar.eq_of_val_eq
@@ -1976,7 +2447,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
                                     rw [hratio14]
                                     simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
                                 · intro ratio15 hratio15
-                                  step*
+                                  have _sp_lo_u128_spec := @lo_u128_spec
+                                  have _sp_hi_u128_spec := @hi_u128_spec
+                                  have _sp_u64_max_spec := @u64_max_spec
+                                  have _sp_lo_spec := @lo_spec
+                                  have _sp_hi_spec := @hi_spec
+                                  have _sp_hi_lo_spec := @hi_lo_spec
+                                  have _sp_new_spec := @new_spec
+                                  have _sp_mul_u256_spec := @mul_u256_spec
+                                  have _sp_copy_spec := @copy_spec
+                                  have _sp_update_word_items := @update_word_items
+                                  have _sp_shift_word_right_spec := @shift_word_right_spec
+                                  have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                                  have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                                  have _sp_rev_next_spec := @rev_next_spec
+                                  have _sp_num_words_spec := @num_words_spec
+                                  have _sp_try_into_u128_spec := @try_into_u128_spec
+                                  have _sp_shift_right_96_spec := @shift_right_96_spec
+                                  have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                                  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
                                   have hbit16 : (i16 != 0#i32) = n.testBit 16 := by
                                     have hi : i16 = tick &&& 65536#i32 := by
                                       apply IScalar.eq_of_val_eq
@@ -2009,7 +2498,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
                                       rw [hratio15]
                                       simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
                                   · intro ratio16 hratio16
-                                    step*
+                                    have _sp_lo_u128_spec := @lo_u128_spec
+                                    have _sp_hi_u128_spec := @hi_u128_spec
+                                    have _sp_u64_max_spec := @u64_max_spec
+                                    have _sp_lo_spec := @lo_spec
+                                    have _sp_hi_spec := @hi_spec
+                                    have _sp_hi_lo_spec := @hi_lo_spec
+                                    have _sp_new_spec := @new_spec
+                                    have _sp_mul_u256_spec := @mul_u256_spec
+                                    have _sp_copy_spec := @copy_spec
+                                    have _sp_update_word_items := @update_word_items
+                                    have _sp_shift_word_right_spec := @shift_word_right_spec
+                                    have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                                    have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                                    have _sp_rev_next_spec := @rev_next_spec
+                                    have _sp_num_words_spec := @num_words_spec
+                                    have _sp_try_into_u128_spec := @try_into_u128_spec
+                                    have _sp_shift_right_96_spec := @shift_right_96_spec
+                                    have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                                    step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
                                     have hbit17 : (i17 != 0#i32) = n.testBit 17 := by
                                       have hi : i17 = tick &&& 131072#i32 := by
                                         apply IScalar.eq_of_val_eq
@@ -2042,7 +2549,25 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
                                         rw [hratio16]
                                         simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
                                     · intro ratio17 hratio17
-                                      step*
+                                      have _sp_lo_u128_spec := @lo_u128_spec
+                                      have _sp_hi_u128_spec := @hi_u128_spec
+                                      have _sp_u64_max_spec := @u64_max_spec
+                                      have _sp_lo_spec := @lo_spec
+                                      have _sp_hi_spec := @hi_spec
+                                      have _sp_hi_lo_spec := @hi_lo_spec
+                                      have _sp_new_spec := @new_spec
+                                      have _sp_mul_u256_spec := @mul_u256_spec
+                                      have _sp_copy_spec := @copy_spec
+                                      have _sp_update_word_items := @update_word_items
+                                      have _sp_shift_word_right_spec := @shift_word_right_spec
+                                      have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                                      have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                                      have _sp_rev_next_spec := @rev_next_spec
+                                      have _sp_num_words_spec := @num_words_spec
+                                      have _sp_try_into_u128_spec := @try_into_u128_spec
+                                      have _sp_shift_right_96_spec := @shift_right_96_spec
+                                      have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                                      step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
                                       have hbit18 : (i18 != 0#i32) = n.testBit 18 := by
                                         have hi : i18 = tick &&& 262144#i32 := by
                                           apply IScalar.eq_of_val_eq
@@ -2075,10 +2600,28 @@ theorem get_sqrt_price_positive_tick_spec {tick : Std.I32}
                                           rw [hratio17]
                                           simp only [ratioPos, hb', Bool.false_eq_true, ↓reduceIte]
                                       · intro ratio18 hratio18
-                                        step*
+                                        have _sp_lo_u128_spec := @lo_u128_spec
+                                        have _sp_hi_u128_spec := @hi_u128_spec
+                                        have _sp_u64_max_spec := @u64_max_spec
+                                        have _sp_lo_spec := @lo_spec
+                                        have _sp_hi_spec := @hi_spec
+                                        have _sp_hi_lo_spec := @hi_lo_spec
+                                        have _sp_new_spec := @new_spec
+                                        have _sp_mul_u256_spec := @mul_u256_spec
+                                        have _sp_copy_spec := @copy_spec
+                                        have _sp_update_word_items := @update_word_items
+                                        have _sp_shift_word_right_spec := @shift_word_right_spec
+                                        have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                                        have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                                        have _sp_rev_next_spec := @rev_next_spec
+                                        have _sp_num_words_spec := @num_words_spec
+                                        have _sp_try_into_u128_spec := @try_into_u128_spec
+                                        have _sp_shift_right_96_spec := @shift_right_96_spec
+                                        have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                                        step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec
                                         simp_all [pricePos, Nat.shiftRight_eq_div_pow]
 
-@[step] theorem i32_abs_spec {tick : Std.I32}
+theorem i32_abs_spec {tick : Std.I32}
     (hlo : -443636 ≤ tick.val) (hneg : tick.val < 0) :
     core.num.I32.abs tick ⦃ x => x.val = -tick.val ⦄ := by
   have hnat : (tick.val.natAbs : Int) = -tick.val := by omega
@@ -2109,7 +2652,26 @@ theorem ratioNeg_stage_spec {ratio c : Std.U128} {k a : Nat}
     nlinarith [hle, hclt]
   obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
   simp only [Nat.add_sub_cancel] at hr
-  step* <;> simp_all [ratioNeg, hb, Nat.shiftRight_eq_div_pow]
+  have _sp_lo_u128_spec := @lo_u128_spec
+  have _sp_hi_u128_spec := @hi_u128_spec
+  have _sp_u64_max_spec := @u64_max_spec
+  have _sp_lo_spec := @lo_spec
+  have _sp_hi_spec := @hi_spec
+  have _sp_hi_lo_spec := @hi_lo_spec
+  have _sp_new_spec := @new_spec
+  have _sp_mul_u256_spec := @mul_u256_spec
+  have _sp_copy_spec := @copy_spec
+  have _sp_update_word_items := @update_word_items
+  have _sp_shift_word_right_spec := @shift_word_right_spec
+  have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+  have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+  have _sp_rev_next_spec := @rev_next_spec
+  have _sp_num_words_spec := @num_words_spec
+  have _sp_try_into_u128_spec := @try_into_u128_spec
+  have _sp_shift_right_96_spec := @shift_right_96_spec
+  have _sp_mul_shift_96_spec := @mul_shift_96_spec
+  have _sp_i32_abs_spec := @i32_abs_spec
+  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec <;> simp_all [ratioNeg, hb, Nat.shiftRight_eq_div_pow]
 
 set_option maxHeartbeats 10000000 in
 theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
@@ -2119,8 +2681,46 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
   set a := (-tick.val).toNat with ha_def
   have ha : a ≤ 443636 := by omega
   unfold math.tick_math.get_sqrt_price_negative_tick
-  step*
-  step*
+  have _sp_lo_u128_spec := @lo_u128_spec
+  have _sp_hi_u128_spec := @hi_u128_spec
+  have _sp_u64_max_spec := @u64_max_spec
+  have _sp_lo_spec := @lo_spec
+  have _sp_hi_spec := @hi_spec
+  have _sp_hi_lo_spec := @hi_lo_spec
+  have _sp_new_spec := @new_spec
+  have _sp_mul_u256_spec := @mul_u256_spec
+  have _sp_copy_spec := @copy_spec
+  have _sp_update_word_items := @update_word_items
+  have _sp_shift_word_right_spec := @shift_word_right_spec
+  have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+  have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+  have _sp_rev_next_spec := @rev_next_spec
+  have _sp_num_words_spec := @num_words_spec
+  have _sp_try_into_u128_spec := @try_into_u128_spec
+  have _sp_shift_right_96_spec := @shift_right_96_spec
+  have _sp_mul_shift_96_spec := @mul_shift_96_spec
+  have _sp_i32_abs_spec := @i32_abs_spec
+  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
+  have _sp_lo_u128_spec := @lo_u128_spec
+  have _sp_hi_u128_spec := @hi_u128_spec
+  have _sp_u64_max_spec := @u64_max_spec
+  have _sp_lo_spec := @lo_spec
+  have _sp_hi_spec := @hi_spec
+  have _sp_hi_lo_spec := @hi_lo_spec
+  have _sp_new_spec := @new_spec
+  have _sp_mul_u256_spec := @mul_u256_spec
+  have _sp_copy_spec := @copy_spec
+  have _sp_update_word_items := @update_word_items
+  have _sp_shift_word_right_spec := @shift_word_right_spec
+  have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+  have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+  have _sp_rev_next_spec := @rev_next_spec
+  have _sp_num_words_spec := @num_words_spec
+  have _sp_try_into_u128_spec := @try_into_u128_spec
+  have _sp_shift_right_96_spec := @shift_right_96_spec
+  have _sp_mul_shift_96_spec := @mul_shift_96_spec
+  have _sp_i32_abs_spec := @i32_abs_spec
+  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
   have hbit0 : (i != 0#i32) = a.testBit 0 := by
     have hi : i = abs_tick &&& 1#i32 := by
       apply IScalar.eq_of_val_eq
@@ -2141,7 +2741,26 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
       simp only [ratioNeg, hb', Bool.false_eq_true, ↓reduceIte]
       rfl
   · intro ratio hratio
-    step*
+    have _sp_lo_u128_spec := @lo_u128_spec
+    have _sp_hi_u128_spec := @hi_u128_spec
+    have _sp_u64_max_spec := @u64_max_spec
+    have _sp_lo_spec := @lo_spec
+    have _sp_hi_spec := @hi_spec
+    have _sp_hi_lo_spec := @hi_lo_spec
+    have _sp_new_spec := @new_spec
+    have _sp_mul_u256_spec := @mul_u256_spec
+    have _sp_copy_spec := @copy_spec
+    have _sp_update_word_items := @update_word_items
+    have _sp_shift_word_right_spec := @shift_word_right_spec
+    have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+    have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+    have _sp_rev_next_spec := @rev_next_spec
+    have _sp_num_words_spec := @num_words_spec
+    have _sp_try_into_u128_spec := @try_into_u128_spec
+    have _sp_shift_right_96_spec := @shift_right_96_spec
+    have _sp_mul_shift_96_spec := @mul_shift_96_spec
+    have _sp_i32_abs_spec := @i32_abs_spec
+    step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
     have hbit1 : (i1 != 0#i32) = a.testBit 1 := by
       have hi : i1 = abs_tick &&& 2#i32 := by
         apply IScalar.eq_of_val_eq
@@ -2161,7 +2780,26 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
         rw [hratio]
         simp only [ratioNeg, hb', Bool.false_eq_true, ↓reduceIte]
     · intro ratio1 hratio1
-      step*
+      have _sp_lo_u128_spec := @lo_u128_spec
+      have _sp_hi_u128_spec := @hi_u128_spec
+      have _sp_u64_max_spec := @u64_max_spec
+      have _sp_lo_spec := @lo_spec
+      have _sp_hi_spec := @hi_spec
+      have _sp_hi_lo_spec := @hi_lo_spec
+      have _sp_new_spec := @new_spec
+      have _sp_mul_u256_spec := @mul_u256_spec
+      have _sp_copy_spec := @copy_spec
+      have _sp_update_word_items := @update_word_items
+      have _sp_shift_word_right_spec := @shift_word_right_spec
+      have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+      have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+      have _sp_rev_next_spec := @rev_next_spec
+      have _sp_num_words_spec := @num_words_spec
+      have _sp_try_into_u128_spec := @try_into_u128_spec
+      have _sp_shift_right_96_spec := @shift_right_96_spec
+      have _sp_mul_shift_96_spec := @mul_shift_96_spec
+      have _sp_i32_abs_spec := @i32_abs_spec
+      step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
       have hbit2 : (i2 != 0#i32) = a.testBit 2 := by
         have hi : i2 = abs_tick &&& 4#i32 := by
           apply IScalar.eq_of_val_eq
@@ -2181,7 +2819,26 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
           rw [hratio1]
           simp only [ratioNeg, hb', Bool.false_eq_true, ↓reduceIte]
       · intro ratio2 hratio2
-        step*
+        have _sp_lo_u128_spec := @lo_u128_spec
+        have _sp_hi_u128_spec := @hi_u128_spec
+        have _sp_u64_max_spec := @u64_max_spec
+        have _sp_lo_spec := @lo_spec
+        have _sp_hi_spec := @hi_spec
+        have _sp_hi_lo_spec := @hi_lo_spec
+        have _sp_new_spec := @new_spec
+        have _sp_mul_u256_spec := @mul_u256_spec
+        have _sp_copy_spec := @copy_spec
+        have _sp_update_word_items := @update_word_items
+        have _sp_shift_word_right_spec := @shift_word_right_spec
+        have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+        have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+        have _sp_rev_next_spec := @rev_next_spec
+        have _sp_num_words_spec := @num_words_spec
+        have _sp_try_into_u128_spec := @try_into_u128_spec
+        have _sp_shift_right_96_spec := @shift_right_96_spec
+        have _sp_mul_shift_96_spec := @mul_shift_96_spec
+        have _sp_i32_abs_spec := @i32_abs_spec
+        step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
         have hbit3 : (i3 != 0#i32) = a.testBit 3 := by
           have hi : i3 = abs_tick &&& 8#i32 := by
             apply IScalar.eq_of_val_eq
@@ -2201,7 +2858,26 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
             rw [hratio2]
             simp only [ratioNeg, hb', Bool.false_eq_true, ↓reduceIte]
         · intro ratio3 hratio3
-          step*
+          have _sp_lo_u128_spec := @lo_u128_spec
+          have _sp_hi_u128_spec := @hi_u128_spec
+          have _sp_u64_max_spec := @u64_max_spec
+          have _sp_lo_spec := @lo_spec
+          have _sp_hi_spec := @hi_spec
+          have _sp_hi_lo_spec := @hi_lo_spec
+          have _sp_new_spec := @new_spec
+          have _sp_mul_u256_spec := @mul_u256_spec
+          have _sp_copy_spec := @copy_spec
+          have _sp_update_word_items := @update_word_items
+          have _sp_shift_word_right_spec := @shift_word_right_spec
+          have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+          have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+          have _sp_rev_next_spec := @rev_next_spec
+          have _sp_num_words_spec := @num_words_spec
+          have _sp_try_into_u128_spec := @try_into_u128_spec
+          have _sp_shift_right_96_spec := @shift_right_96_spec
+          have _sp_mul_shift_96_spec := @mul_shift_96_spec
+          have _sp_i32_abs_spec := @i32_abs_spec
+          step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
           have hbit4 : (i4 != 0#i32) = a.testBit 4 := by
             have hi : i4 = abs_tick &&& 16#i32 := by
               apply IScalar.eq_of_val_eq
@@ -2221,7 +2897,26 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
               rw [hratio3]
               simp only [ratioNeg, hb', Bool.false_eq_true, ↓reduceIte]
           · intro ratio4 hratio4
-            step*
+            have _sp_lo_u128_spec := @lo_u128_spec
+            have _sp_hi_u128_spec := @hi_u128_spec
+            have _sp_u64_max_spec := @u64_max_spec
+            have _sp_lo_spec := @lo_spec
+            have _sp_hi_spec := @hi_spec
+            have _sp_hi_lo_spec := @hi_lo_spec
+            have _sp_new_spec := @new_spec
+            have _sp_mul_u256_spec := @mul_u256_spec
+            have _sp_copy_spec := @copy_spec
+            have _sp_update_word_items := @update_word_items
+            have _sp_shift_word_right_spec := @shift_word_right_spec
+            have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+            have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+            have _sp_rev_next_spec := @rev_next_spec
+            have _sp_num_words_spec := @num_words_spec
+            have _sp_try_into_u128_spec := @try_into_u128_spec
+            have _sp_shift_right_96_spec := @shift_right_96_spec
+            have _sp_mul_shift_96_spec := @mul_shift_96_spec
+            have _sp_i32_abs_spec := @i32_abs_spec
+            step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
             have hbit5 : (i5 != 0#i32) = a.testBit 5 := by
               have hi : i5 = abs_tick &&& 32#i32 := by
                 apply IScalar.eq_of_val_eq
@@ -2241,7 +2936,26 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
                 rw [hratio4]
                 simp only [ratioNeg, hb', Bool.false_eq_true, ↓reduceIte]
             · intro ratio5 hratio5
-              step*
+              have _sp_lo_u128_spec := @lo_u128_spec
+              have _sp_hi_u128_spec := @hi_u128_spec
+              have _sp_u64_max_spec := @u64_max_spec
+              have _sp_lo_spec := @lo_spec
+              have _sp_hi_spec := @hi_spec
+              have _sp_hi_lo_spec := @hi_lo_spec
+              have _sp_new_spec := @new_spec
+              have _sp_mul_u256_spec := @mul_u256_spec
+              have _sp_copy_spec := @copy_spec
+              have _sp_update_word_items := @update_word_items
+              have _sp_shift_word_right_spec := @shift_word_right_spec
+              have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+              have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+              have _sp_rev_next_spec := @rev_next_spec
+              have _sp_num_words_spec := @num_words_spec
+              have _sp_try_into_u128_spec := @try_into_u128_spec
+              have _sp_shift_right_96_spec := @shift_right_96_spec
+              have _sp_mul_shift_96_spec := @mul_shift_96_spec
+              have _sp_i32_abs_spec := @i32_abs_spec
+              step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
               have hbit6 : (i6 != 0#i32) = a.testBit 6 := by
                 have hi : i6 = abs_tick &&& 64#i32 := by
                   apply IScalar.eq_of_val_eq
@@ -2261,7 +2975,26 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
                   rw [hratio5]
                   simp only [ratioNeg, hb', Bool.false_eq_true, ↓reduceIte]
               · intro ratio6 hratio6
-                step*
+                have _sp_lo_u128_spec := @lo_u128_spec
+                have _sp_hi_u128_spec := @hi_u128_spec
+                have _sp_u64_max_spec := @u64_max_spec
+                have _sp_lo_spec := @lo_spec
+                have _sp_hi_spec := @hi_spec
+                have _sp_hi_lo_spec := @hi_lo_spec
+                have _sp_new_spec := @new_spec
+                have _sp_mul_u256_spec := @mul_u256_spec
+                have _sp_copy_spec := @copy_spec
+                have _sp_update_word_items := @update_word_items
+                have _sp_shift_word_right_spec := @shift_word_right_spec
+                have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                have _sp_rev_next_spec := @rev_next_spec
+                have _sp_num_words_spec := @num_words_spec
+                have _sp_try_into_u128_spec := @try_into_u128_spec
+                have _sp_shift_right_96_spec := @shift_right_96_spec
+                have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                have _sp_i32_abs_spec := @i32_abs_spec
+                step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
                 have hbit7 : (i7 != 0#i32) = a.testBit 7 := by
                   have hi : i7 = abs_tick &&& 128#i32 := by
                     apply IScalar.eq_of_val_eq
@@ -2281,7 +3014,26 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
                     rw [hratio6]
                     simp only [ratioNeg, hb', Bool.false_eq_true, ↓reduceIte]
                 · intro ratio7 hratio7
-                  step*
+                  have _sp_lo_u128_spec := @lo_u128_spec
+                  have _sp_hi_u128_spec := @hi_u128_spec
+                  have _sp_u64_max_spec := @u64_max_spec
+                  have _sp_lo_spec := @lo_spec
+                  have _sp_hi_spec := @hi_spec
+                  have _sp_hi_lo_spec := @hi_lo_spec
+                  have _sp_new_spec := @new_spec
+                  have _sp_mul_u256_spec := @mul_u256_spec
+                  have _sp_copy_spec := @copy_spec
+                  have _sp_update_word_items := @update_word_items
+                  have _sp_shift_word_right_spec := @shift_word_right_spec
+                  have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                  have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                  have _sp_rev_next_spec := @rev_next_spec
+                  have _sp_num_words_spec := @num_words_spec
+                  have _sp_try_into_u128_spec := @try_into_u128_spec
+                  have _sp_shift_right_96_spec := @shift_right_96_spec
+                  have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                  have _sp_i32_abs_spec := @i32_abs_spec
+                  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
                   have hbit8 : (i8 != 0#i32) = a.testBit 8 := by
                     have hi : i8 = abs_tick &&& 256#i32 := by
                       apply IScalar.eq_of_val_eq
@@ -2301,7 +3053,26 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
                       rw [hratio7]
                       simp only [ratioNeg, hb', Bool.false_eq_true, ↓reduceIte]
                   · intro ratio8 hratio8
-                    step*
+                    have _sp_lo_u128_spec := @lo_u128_spec
+                    have _sp_hi_u128_spec := @hi_u128_spec
+                    have _sp_u64_max_spec := @u64_max_spec
+                    have _sp_lo_spec := @lo_spec
+                    have _sp_hi_spec := @hi_spec
+                    have _sp_hi_lo_spec := @hi_lo_spec
+                    have _sp_new_spec := @new_spec
+                    have _sp_mul_u256_spec := @mul_u256_spec
+                    have _sp_copy_spec := @copy_spec
+                    have _sp_update_word_items := @update_word_items
+                    have _sp_shift_word_right_spec := @shift_word_right_spec
+                    have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                    have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                    have _sp_rev_next_spec := @rev_next_spec
+                    have _sp_num_words_spec := @num_words_spec
+                    have _sp_try_into_u128_spec := @try_into_u128_spec
+                    have _sp_shift_right_96_spec := @shift_right_96_spec
+                    have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                    have _sp_i32_abs_spec := @i32_abs_spec
+                    step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
                     have hbit9 : (i9 != 0#i32) = a.testBit 9 := by
                       have hi : i9 = abs_tick &&& 512#i32 := by
                         apply IScalar.eq_of_val_eq
@@ -2321,7 +3092,26 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
                         rw [hratio8]
                         simp only [ratioNeg, hb', Bool.false_eq_true, ↓reduceIte]
                     · intro ratio9 hratio9
-                      step*
+                      have _sp_lo_u128_spec := @lo_u128_spec
+                      have _sp_hi_u128_spec := @hi_u128_spec
+                      have _sp_u64_max_spec := @u64_max_spec
+                      have _sp_lo_spec := @lo_spec
+                      have _sp_hi_spec := @hi_spec
+                      have _sp_hi_lo_spec := @hi_lo_spec
+                      have _sp_new_spec := @new_spec
+                      have _sp_mul_u256_spec := @mul_u256_spec
+                      have _sp_copy_spec := @copy_spec
+                      have _sp_update_word_items := @update_word_items
+                      have _sp_shift_word_right_spec := @shift_word_right_spec
+                      have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                      have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                      have _sp_rev_next_spec := @rev_next_spec
+                      have _sp_num_words_spec := @num_words_spec
+                      have _sp_try_into_u128_spec := @try_into_u128_spec
+                      have _sp_shift_right_96_spec := @shift_right_96_spec
+                      have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                      have _sp_i32_abs_spec := @i32_abs_spec
+                      step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
                       have hbit10 : (i10 != 0#i32) = a.testBit 10 := by
                         have hi : i10 = abs_tick &&& 1024#i32 := by
                           apply IScalar.eq_of_val_eq
@@ -2341,7 +3131,26 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
                           rw [hratio9]
                           simp only [ratioNeg, hb', Bool.false_eq_true, ↓reduceIte]
                       · intro ratio10 hratio10
-                        step*
+                        have _sp_lo_u128_spec := @lo_u128_spec
+                        have _sp_hi_u128_spec := @hi_u128_spec
+                        have _sp_u64_max_spec := @u64_max_spec
+                        have _sp_lo_spec := @lo_spec
+                        have _sp_hi_spec := @hi_spec
+                        have _sp_hi_lo_spec := @hi_lo_spec
+                        have _sp_new_spec := @new_spec
+                        have _sp_mul_u256_spec := @mul_u256_spec
+                        have _sp_copy_spec := @copy_spec
+                        have _sp_update_word_items := @update_word_items
+                        have _sp_shift_word_right_spec := @shift_word_right_spec
+                        have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                        have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                        have _sp_rev_next_spec := @rev_next_spec
+                        have _sp_num_words_spec := @num_words_spec
+                        have _sp_try_into_u128_spec := @try_into_u128_spec
+                        have _sp_shift_right_96_spec := @shift_right_96_spec
+                        have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                        have _sp_i32_abs_spec := @i32_abs_spec
+                        step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
                         have hbit11 : (i11 != 0#i32) = a.testBit 11 := by
                           have hi : i11 = abs_tick &&& 2048#i32 := by
                             apply IScalar.eq_of_val_eq
@@ -2361,7 +3170,26 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
                             rw [hratio10]
                             simp only [ratioNeg, hb', Bool.false_eq_true, ↓reduceIte]
                         · intro ratio11 hratio11
-                          step*
+                          have _sp_lo_u128_spec := @lo_u128_spec
+                          have _sp_hi_u128_spec := @hi_u128_spec
+                          have _sp_u64_max_spec := @u64_max_spec
+                          have _sp_lo_spec := @lo_spec
+                          have _sp_hi_spec := @hi_spec
+                          have _sp_hi_lo_spec := @hi_lo_spec
+                          have _sp_new_spec := @new_spec
+                          have _sp_mul_u256_spec := @mul_u256_spec
+                          have _sp_copy_spec := @copy_spec
+                          have _sp_update_word_items := @update_word_items
+                          have _sp_shift_word_right_spec := @shift_word_right_spec
+                          have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                          have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                          have _sp_rev_next_spec := @rev_next_spec
+                          have _sp_num_words_spec := @num_words_spec
+                          have _sp_try_into_u128_spec := @try_into_u128_spec
+                          have _sp_shift_right_96_spec := @shift_right_96_spec
+                          have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                          have _sp_i32_abs_spec := @i32_abs_spec
+                          step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
                           have hbit12 : (i12 != 0#i32) = a.testBit 12 := by
                             have hi : i12 = abs_tick &&& 4096#i32 := by
                               apply IScalar.eq_of_val_eq
@@ -2381,7 +3209,26 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
                               rw [hratio11]
                               simp only [ratioNeg, hb', Bool.false_eq_true, ↓reduceIte]
                           · intro ratio12 hratio12
-                            step*
+                            have _sp_lo_u128_spec := @lo_u128_spec
+                            have _sp_hi_u128_spec := @hi_u128_spec
+                            have _sp_u64_max_spec := @u64_max_spec
+                            have _sp_lo_spec := @lo_spec
+                            have _sp_hi_spec := @hi_spec
+                            have _sp_hi_lo_spec := @hi_lo_spec
+                            have _sp_new_spec := @new_spec
+                            have _sp_mul_u256_spec := @mul_u256_spec
+                            have _sp_copy_spec := @copy_spec
+                            have _sp_update_word_items := @update_word_items
+                            have _sp_shift_word_right_spec := @shift_word_right_spec
+                            have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                            have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                            have _sp_rev_next_spec := @rev_next_spec
+                            have _sp_num_words_spec := @num_words_spec
+                            have _sp_try_into_u128_spec := @try_into_u128_spec
+                            have _sp_shift_right_96_spec := @shift_right_96_spec
+                            have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                            have _sp_i32_abs_spec := @i32_abs_spec
+                            step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
                             have hbit13 : (i13 != 0#i32) = a.testBit 13 := by
                               have hi : i13 = abs_tick &&& 8192#i32 := by
                                 apply IScalar.eq_of_val_eq
@@ -2401,7 +3248,26 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
                                 rw [hratio12]
                                 simp only [ratioNeg, hb', Bool.false_eq_true, ↓reduceIte]
                             · intro ratio13 hratio13
-                              step*
+                              have _sp_lo_u128_spec := @lo_u128_spec
+                              have _sp_hi_u128_spec := @hi_u128_spec
+                              have _sp_u64_max_spec := @u64_max_spec
+                              have _sp_lo_spec := @lo_spec
+                              have _sp_hi_spec := @hi_spec
+                              have _sp_hi_lo_spec := @hi_lo_spec
+                              have _sp_new_spec := @new_spec
+                              have _sp_mul_u256_spec := @mul_u256_spec
+                              have _sp_copy_spec := @copy_spec
+                              have _sp_update_word_items := @update_word_items
+                              have _sp_shift_word_right_spec := @shift_word_right_spec
+                              have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                              have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                              have _sp_rev_next_spec := @rev_next_spec
+                              have _sp_num_words_spec := @num_words_spec
+                              have _sp_try_into_u128_spec := @try_into_u128_spec
+                              have _sp_shift_right_96_spec := @shift_right_96_spec
+                              have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                              have _sp_i32_abs_spec := @i32_abs_spec
+                              step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
                               have hbit14 : (i14 != 0#i32) = a.testBit 14 := by
                                 have hi : i14 = abs_tick &&& 16384#i32 := by
                                   apply IScalar.eq_of_val_eq
@@ -2421,7 +3287,26 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
                                   rw [hratio13]
                                   simp only [ratioNeg, hb', Bool.false_eq_true, ↓reduceIte]
                               · intro ratio14 hratio14
-                                step*
+                                have _sp_lo_u128_spec := @lo_u128_spec
+                                have _sp_hi_u128_spec := @hi_u128_spec
+                                have _sp_u64_max_spec := @u64_max_spec
+                                have _sp_lo_spec := @lo_spec
+                                have _sp_hi_spec := @hi_spec
+                                have _sp_hi_lo_spec := @hi_lo_spec
+                                have _sp_new_spec := @new_spec
+                                have _sp_mul_u256_spec := @mul_u256_spec
+                                have _sp_copy_spec := @copy_spec
+                                have _sp_update_word_items := @update_word_items
+                                have _sp_shift_word_right_spec := @shift_word_right_spec
+                                have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                                have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                                have _sp_rev_next_spec := @rev_next_spec
+                                have _sp_num_words_spec := @num_words_spec
+                                have _sp_try_into_u128_spec := @try_into_u128_spec
+                                have _sp_shift_right_96_spec := @shift_right_96_spec
+                                have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                                have _sp_i32_abs_spec := @i32_abs_spec
+                                step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
                                 have hbit15 : (i15 != 0#i32) = a.testBit 15 := by
                                   have hi : i15 = abs_tick &&& 32768#i32 := by
                                     apply IScalar.eq_of_val_eq
@@ -2441,7 +3326,26 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
                                     rw [hratio14]
                                     simp only [ratioNeg, hb', Bool.false_eq_true, ↓reduceIte]
                                 · intro ratio15 hratio15
-                                  step*
+                                  have _sp_lo_u128_spec := @lo_u128_spec
+                                  have _sp_hi_u128_spec := @hi_u128_spec
+                                  have _sp_u64_max_spec := @u64_max_spec
+                                  have _sp_lo_spec := @lo_spec
+                                  have _sp_hi_spec := @hi_spec
+                                  have _sp_hi_lo_spec := @hi_lo_spec
+                                  have _sp_new_spec := @new_spec
+                                  have _sp_mul_u256_spec := @mul_u256_spec
+                                  have _sp_copy_spec := @copy_spec
+                                  have _sp_update_word_items := @update_word_items
+                                  have _sp_shift_word_right_spec := @shift_word_right_spec
+                                  have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                                  have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                                  have _sp_rev_next_spec := @rev_next_spec
+                                  have _sp_num_words_spec := @num_words_spec
+                                  have _sp_try_into_u128_spec := @try_into_u128_spec
+                                  have _sp_shift_right_96_spec := @shift_right_96_spec
+                                  have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                                  have _sp_i32_abs_spec := @i32_abs_spec
+                                  step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
                                   have hbit16 : (i16 != 0#i32) = a.testBit 16 := by
                                     have hi : i16 = abs_tick &&& 65536#i32 := by
                                       apply IScalar.eq_of_val_eq
@@ -2461,7 +3365,26 @@ theorem get_sqrt_price_negative_tick_spec {tick : Std.I32}
                                       rw [hratio15]
                                       simp only [ratioNeg, hb', Bool.false_eq_true, ↓reduceIte]
                                   · intro ratio16 hratio16
-                                    step*
+                                    have _sp_lo_u128_spec := @lo_u128_spec
+                                    have _sp_hi_u128_spec := @hi_u128_spec
+                                    have _sp_u64_max_spec := @u64_max_spec
+                                    have _sp_lo_spec := @lo_spec
+                                    have _sp_hi_spec := @hi_spec
+                                    have _sp_hi_lo_spec := @hi_lo_spec
+                                    have _sp_new_spec := @new_spec
+                                    have _sp_mul_u256_spec := @mul_u256_spec
+                                    have _sp_copy_spec := @copy_spec
+                                    have _sp_update_word_items := @update_word_items
+                                    have _sp_shift_word_right_spec := @shift_word_right_spec
+                                    have _sp_shift_right_loop1_spec := @shift_right_loop1_spec
+                                    have _sp_shift_right_loop0_spec := @shift_right_loop0_spec
+                                    have _sp_rev_next_spec := @rev_next_spec
+                                    have _sp_num_words_spec := @num_words_spec
+                                    have _sp_try_into_u128_spec := @try_into_u128_spec
+                                    have _sp_shift_right_96_spec := @shift_right_96_spec
+                                    have _sp_mul_shift_96_spec := @mul_shift_96_spec
+                                    have _sp_i32_abs_spec := @i32_abs_spec
+                                    step* <;> try clear _sp_lo_u128_spec _sp_hi_u128_spec _sp_u64_max_spec _sp_lo_spec _sp_hi_spec _sp_hi_lo_spec _sp_new_spec _sp_mul_u256_spec _sp_copy_spec _sp_update_word_items _sp_shift_word_right_spec _sp_shift_right_loop1_spec _sp_shift_right_loop0_spec _sp_rev_next_spec _sp_num_words_spec _sp_try_into_u128_spec _sp_shift_right_96_spec _sp_mul_shift_96_spec _sp_i32_abs_spec
                                     have hbit17 : (i17 != 0#i32) = a.testBit 17 := by
                                       have hi : i17 = abs_tick &&& 131072#i32 := by
                                         apply IScalar.eq_of_val_eq
