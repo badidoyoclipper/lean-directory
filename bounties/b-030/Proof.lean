@@ -62,8 +62,8 @@ theorem rev_next (s e : Std.Usize) (h : s.val < e.val) :
     ∃ e' : Std.Usize, e'.val = e.val - 1 ∧
     core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.next
       (core.ops.range.Range.Insts.DoubleEndedIterator core.iter.range.StepUsize)
-      ⟨{ start := s, «end» := e }⟩
-      = ok (some e', ⟨{ start := s, «end» := e' }⟩) := by
+      ⟨⟨s, e⟩⟩
+      = ok (some e', ⟨⟨s, e'⟩⟩) := by
   refine ⟨UScalar.ofNatCore (e.val - 1) (by scalar_tac), by simp, ?_⟩
   simp [core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.next,
     core.ops.range.Range.Insts.CoreIterTraitsDoubleEndedIterator.next_back,
@@ -73,8 +73,8 @@ theorem rev_next (s e : Std.Usize) (h : s.val < e.val) :
 theorem rev_next_none (s e : Std.Usize) (h : ¬ s.val < e.val) :
     core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.next
       (core.ops.range.Range.Insts.DoubleEndedIterator core.iter.range.StepUsize)
-      ⟨{ start := s, «end» := e }⟩
-      = ok (none, ⟨{ start := s, «end» := e }⟩) := by
+      ⟨⟨s, e⟩⟩
+      = ok (none, ⟨⟨s, e⟩⟩) := by
   simp [core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.next,
     core.ops.range.Range.Insts.CoreIterTraitsDoubleEndedIterator.next_back,
     core.iter.range.StepUsize, core.iter.range.UScalarStep,
@@ -83,8 +83,8 @@ theorem rev_next_none (s e : Std.Usize) (h : ¬ s.val < e.val) :
 theorem fwd_next (s e : Std.Usize) (h : s.val < e.val) :
     ∃ s' : Std.Usize, s'.val = s.val + 1 ∧
     core.iter.range.IteratorRange.next core.iter.range.StepUsize
-      { start := s, «end» := e }
-      = ok (some s, { start := s', «end» := e }) := by
+      ⟨s, e⟩
+      = ok (some s, ⟨s', e⟩) := by
   have he := e.hBounds
   refine ⟨UScalar.ofNatCore (s.val + 1) (by scalar_tac), by simp, ?_⟩
   simp [core.iter.range.IteratorRange.next, core.iter.range.StepUsize,
@@ -93,8 +93,8 @@ theorem fwd_next (s e : Std.Usize) (h : s.val < e.val) :
     show s.val < UScalar.max UScalarTy.Usize by scalar_tac]
 theorem fwd_next_none (s e : Std.Usize) (h : ¬ s.val < e.val) :
     core.iter.range.IteratorRange.next core.iter.range.StepUsize
-      { start := s, «end» := e }
-      = ok (none, { start := s, «end» := e }) := by
+      ⟨s, e⟩
+      = ok (none, ⟨s, e⟩) := by
   simp [core.iter.range.IteratorRange.next, core.iter.range.StepUsize,
     core.iter.range.UScalarStep, core.iter.range.UScalarStep.forward_checked,
     core.cmp.impls.PartialOrdUsize.lt, h]
@@ -343,14 +343,14 @@ theorem num_words_spec (x : U) : ∃ k : Std.Usize, U256Muldiv.num_words x = ok 
     k.val ≤ 4 ∧ (∀ i, k.val ≤ i → i < 4 → w x i = 0) ∧
     (k.val = 0 ∨ w x (k.val - 1) ≠ 0) := by
   have hloop : ∀ (it : core.iter.adapters.rev.Rev (core.ops.range.Range Std.Usize)),
-      (∃ e : Std.Usize, it = ⟨{ start := 0#usize, «end» := e }⟩ ∧ e.val ≤ 4 ∧
+      (∃ e : Std.Usize, it = ⟨⟨0#usize, e⟩⟩ ∧ e.val ≤ 4 ∧
         ∀ i, e.val ≤ i → i < 4 → w x i = 0) →
       ∃ k, U256Muldiv.num_words_loop it x.items = ok k ∧
         k.val ≤ 4 ∧ (∀ i, k.val ≤ i → i < 4 → w x i = 0) ∧
         (k.val = 0 ∨ w x (k.val - 1) ≠ 0) := by
     intro it hinv
     unfold U256Muldiv.num_words_loop
-    apply loop_exists _ (fun it : core.iter.adapters.rev.Rev (core.ops.range.Range Std.Usize) => ∃ e : Std.Usize, it = ⟨{ start := 0#usize, «end» := e }⟩ ∧ e.val ≤ 4 ∧
+    apply loop_exists _ (fun it : core.iter.adapters.rev.Rev (core.ops.range.Range Std.Usize) => ∃ e : Std.Usize, it = ⟨⟨0#usize, e⟩⟩ ∧ e.val ≤ 4 ∧
         ∀ i, e.val ≤ i → i < 4 → w x i = 0)
       (fun k : Std.Usize => k.val ≤ 4 ∧ (∀ i, k.val ≤ i → i < 4 → w x i = 0) ∧
         (k.val = 0 ∨ w x (k.val - 1) ≠ 0)) (fun it => it.iter.end.val) _ it hinv
@@ -360,7 +360,7 @@ theorem num_words_spec (x : U) : ∃ k : Std.Usize, U256Muldiv.num_words x = ok 
     · obtain ⟨e', he'val, hnext⟩ : ∃ e' : Std.Usize, e'.val = e.val ∧
           core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.next
             (core.ops.range.Range.Insts.DoubleEndedIterator core.iter.range.StepUsize)
-            ⟨{ start := 0#usize, «end» := e }⟩ = ok (none, ⟨{ start := 0#usize, «end» := e }⟩) :=
+            ⟨⟨0#usize, e⟩⟩ = ok (none, ⟨⟨0#usize, e⟩⟩) :=
         ⟨e, rfl, rev_next_none _ _ (by simp [he])⟩
       refine ⟨.done 0#usize, by simp [hnext], by simp, ?_, Or.inl rfl⟩
       intro i hi hi4
@@ -372,7 +372,7 @@ theorem num_words_spec (x : U) : ∃ k : Std.Usize, U256Muldiv.num_words x = ok 
         refine ⟨z, hz, ?_⟩
         rw [hzval]; simp [w, List.getElem!_eq_getElem?_getD, hlen, show e'.val < 4 by omega]
       by_cases hz0 : z.val = 0
-      · refine ⟨.cont ⟨{ start := 0#usize, «end» := e' }⟩, by simp [hnext, hz, hz0], ⟨e', rfl, by omega, ?_⟩, by simp; omega⟩
+      · refine ⟨.cont ⟨⟨0#usize, e'⟩⟩, by simp [hnext, hz, hz0], ⟨e', rfl, by omega, ?_⟩, by simp; omega⟩
         intro i hi hi4
         by_cases hie : i = e'.val
         · subst hie; rw [← hzval]; exact hz0
@@ -385,7 +385,7 @@ theorem num_words_spec (x : U) : ∃ k : Std.Usize, U256Muldiv.num_words x = ok 
           exact hzero i (by omega) hi4
         · have : k.val - 1 = e'.val := by omega
           rw [this, ← hzval]; exact hz0
-  obtain ⟨k, hk, hkpost⟩ := hloop ⟨{ start := 0#usize, «end» := 4#usize }⟩
+  obtain ⟨k, hk, hkpost⟩ := hloop ⟨⟨0#usize, 4#usize⟩⟩
     ⟨4#usize, rfl, by decide, by intro i hi hi4; simp at hi; omega⟩
   refine ⟨k, ?_, hkpost⟩
   have hlen : x.items.val.length = 4 := by have := x.items.property; simp at this ⊢
@@ -619,7 +619,7 @@ theorem shift_left_spec (x : U) (s : Std.U32) (hs : s.val < 64) :
   · have hspos : 0 < s.val := by omega
     -- loop1
     have hloop : ∀ (st : (core.iter.adapters.rev.Rev (core.ops.range.Range Std.Usize)) × U),
-        (∃ e : Std.Usize, st.1 = ⟨{ start := 1#usize, «end» := e }⟩ ∧ 1 ≤ e.val ∧ e.val ≤ 4 ∧
+        (∃ e : Std.Usize, st.1 = ⟨⟨1#usize, e⟩⟩ ∧ 1 ≤ e.val ∧ e.val ≤ 4 ∧
           (∀ j, e.val ≤ j → j < 4 → w st.2 j = (w x j * 2^s.val) % 2^64 + w x (j-1) / 2^(64-s.val)) ∧
           (∀ j, j < e.val → w st.2 j = w x j)) →
         ∃ y, U256Muldiv.shift_left_loop1 st.1 s st.2 = ok y ∧
@@ -629,7 +629,7 @@ theorem shift_left_spec (x : U) (s : Std.U32) (hs : s.val < 64) :
       unfold U256Muldiv.shift_left_loop1
       apply loop_exists _
         (fun st : (core.iter.adapters.rev.Rev (core.ops.range.Range Std.Usize)) × U =>
-          ∃ e : Std.Usize, st.1 = ⟨{ start := 1#usize, «end» := e }⟩ ∧ 1 ≤ e.val ∧ e.val ≤ 4 ∧
+          ∃ e : Std.Usize, st.1 = ⟨⟨1#usize, e⟩⟩ ∧ 1 ≤ e.val ∧ e.val ≤ 4 ∧
           (∀ j, e.val ≤ j → j < 4 → w st.2 j = (w x j * 2^s.val) % 2^64 + w x (j-1) / 2^(64-s.val)) ∧
           (∀ j, j < e.val → w st.2 j = w x j))
         (fun y : U => (∀ j, 1 ≤ j → j < 4 → w y j = (w x j * 2^s.val) % 2^64 + w x (j-1) / 2^(64-s.val)) ∧
@@ -671,7 +671,7 @@ theorem shift_left_spec (x : U) (s : Std.U32) (hs : s.val < 64) :
           have : s'.val = 64 - s.val := by simpa [U64_RESOLUTION] using hs'val
           omega)
         obtain ⟨y, hy, hyw⟩ := array_update_eq result i hi4 (z1 ||| z2)
-        refine ⟨.cont (⟨{ start := 1#usize, «end» := i }⟩, y), by
+        refine ⟨.cont (⟨⟨1#usize, i⟩⟩, y), by
           simp [hnext, hwi, hz1, him1, hwim1, hs', hz2, hy, lift], ⟨i, rfl, hi1, by omega, ?_, ?_⟩, by simp; omega⟩
         · intro j hj hj4
           rw [hyw j hj4]
@@ -688,7 +688,7 @@ theorem shift_left_spec (x : U) (s : Std.U32) (hs : s.val < 64) :
           rw [hyw j (by omega)]
           simp only [if_neg (show j ≠ i.val by omega)]
           exact hpend j (by omega)
-    obtain ⟨y1, hy1, hy1w, hy10⟩ := hloop (⟨{ start := 1#usize, «end» := 4#usize }⟩, x)
+    obtain ⟨y1, hy1, hy1w, hy10⟩ := hloop (⟨⟨1#usize, 4#usize⟩⟩, x)
       ⟨4#usize, rfl, by decide, by decide, by intro j hj hj4; simp at hj; omega,
        by intro j hj; rfl⟩
     -- final word 0
@@ -727,11 +727,11 @@ theorem shift_left_spec (x : U) (s : Std.U32) (hs : s.val < 64) :
       have hrev : core.iter.traits.iterator.Iterator.rev.trait_default
             (core.iter.traits.iterator.IteratorRange core.iter.range.StepUsize)
             (core.ops.range.Range.Insts.DoubleEndedIterator core.iter.range.StepUsize)
-            { start := 1#usize, «end» := NUM_WORDS }
-          = ok ⟨{ start := 1#usize, «end» := 4#usize }⟩ := by
+            ⟨1#usize, NUM_WORDS⟩
+          = ok ⟨⟨1#usize, 4#usize⟩⟩ := by
         simp [NUM_WORDS, core.iter.traits.iterator.Iterator.rev.trait_default,
           core.iter.traits.iterator.Iterator.rev.default]
-      have hy1' : U256Muldiv.shift_left_loop1 ⟨{ start := 1#usize, «end» := 4#usize }⟩ s x
+      have hy1' : U256Muldiv.shift_left_loop1 ⟨⟨1#usize, 4#usize⟩⟩ s x
           = ok y1 := hy1
       simp [U256Muldiv.shift_left, copy_eq, hloop0, hcast, hmul, hge, hge2, if_neg hsne, hrev,
         hy1', hw0, hz0, hy,
@@ -792,7 +792,7 @@ theorem shift_right_spec (x : U) (s : Std.U32) (hs : s.val < 64) :
         simp [hj3, hmod]
   · have hspos : 0 < s.val := by omega
     have hloop : ∀ (st : (core.ops.range.Range Std.Usize) × U),
-        (∃ e : Std.Usize, st.1 = { start := e, «end» := 3#usize } ∧ e.val ≤ 3 ∧
+        (∃ e : Std.Usize, st.1 = ⟨e, 3#usize⟩ ∧ e.val ≤ 3 ∧
           (∀ j, j < e.val → w st.2 j = w x j / 2^s.val + (w x (j+1) * 2^(64-s.val)) % 2^64) ∧
           (∀ j, e.val ≤ j → w st.2 j = w x j)) →
         ∃ y, U256Muldiv.shift_right_loop1 st.1 s st.2 = ok y ∧
@@ -802,7 +802,7 @@ theorem shift_right_spec (x : U) (s : Std.U32) (hs : s.val < 64) :
       unfold U256Muldiv.shift_right_loop1
       apply loop_exists _
         (fun st : (core.ops.range.Range Std.Usize) × U =>
-          ∃ e : Std.Usize, st.1 = { start := e, «end» := 3#usize } ∧ e.val ≤ 3 ∧
+          ∃ e : Std.Usize, st.1 = ⟨e, 3#usize⟩ ∧ e.val ≤ 3 ∧
           (∀ j, j < e.val → w st.2 j = w x j / 2^s.val + (w x (j+1) * 2^(64-s.val)) % 2^64) ∧
           (∀ j, e.val ≤ j → w st.2 j = w x j))
         (fun y : U => (∀ j, j < 3 → w y j = w x j / 2^s.val + (w x (j+1) * 2^(64-s.val)) % 2^64) ∧
@@ -842,7 +842,7 @@ theorem shift_right_spec (x : U) (s : Std.U32) (hs : s.val < 64) :
           have : s'.val = 64 - s.val := by simpa [U64_RESOLUTION] using hs'val
           omega)
         obtain ⟨y, hy, hyw⟩ := array_update_eq result e he4 (z1 ||| z2)
-        refine ⟨.cont ({ start := e', «end» := 3#usize }, y), by
+        refine ⟨.cont (⟨e', 3#usize⟩, y), by
           simp [hnext, hwi, hz1, hep1, hwip1, hs', hz2, hy, lift],
           ⟨e', rfl, by omega, ?_, ?_⟩, by simp; omega⟩
         · intro j hj
@@ -869,7 +869,7 @@ theorem shift_right_spec (x : U) (s : Std.U32) (hs : s.val < 64) :
               simp [w, List.getElem!_eq_getElem?_getD, show x.items.val.length = 4 from by
                 have := x.items.property; simp at this ⊢, hj4]
             rw [h1, h2]
-    obtain ⟨y1, hy1, hy1w, hy13⟩ := hloop ({ start := 0#usize, «end» := 3#usize }, x)
+    obtain ⟨y1, hy1, hy1w, hy13⟩ := hloop (⟨0#usize, 3#usize⟩, x)
       ⟨0#usize, rfl, by decide, by intro j hj; simp at hj, by intro j hj; rfl⟩
     obtain ⟨w3, hw3, hw3val⟩ : ∃ z : Std.U64, Array.index_usize y1.items 3#usize = ok z ∧ z.val = w x 3 := by
       have hlen : y1.items.val.length = 4 := by have := y1.items.property; simp at this ⊢
@@ -906,7 +906,7 @@ theorem shift_right_spec (x : U) (s : Std.U32) (hs : s.val < 64) :
       have hi2 : NUM_WORDS - 1#usize = ok 3#usize := by
         obtain ⟨z, hz, hzval⟩ := sub_ex NUM_WORDS 1#usize (by simp [NUM_WORDS])
         rw [hz]; congr 1; apply UScalar.eq_of_val_eq; simp [NUM_WORDS] at hzval ⊢; omega
-      have hy1' : U256Muldiv.shift_right_loop1 { start := 0#usize, «end» := 3#usize } s x
+      have hy1' : U256Muldiv.shift_right_loop1 ⟨0#usize, 3#usize⟩ s x
           = ok y1 := hy1
       simp [U256Muldiv.shift_right, copy_eq, hloop0, hcast, hmul, hge, hge2, if_neg hsne, hi2,
         hy1', hw3, hz3, hy,
@@ -1044,12 +1044,12 @@ theorem v_eq_zero_of_zero_above (x : U)
 theorem div_loop0_spec (d n q0 : U) (e : Std.Usize) (he : e.val ≤ 4)
     (hD : w d 0 ≠ 0) (hq0 : ∀ j, j < e.val → w q0 j = 0)
     (hinit : v n = v q0 * w d 0 + low n e.val) :
-    ∃ q k, U256Muldiv.div_loop0 ⟨{ start := 0#usize, «end» := e }⟩ d n q0 0#u128
+    ∃ q k, U256Muldiv.div_loop0 ⟨⟨0#usize, e⟩⟩ d n q0 0#u128
         = ok (q, k) ∧
       v n = v q * w d 0 + k.val ∧ k.val < w d 0 := by
   have hDlt : w d 0 < 2^64 := w_bound d 0
   have hloop : ∀ (st : (core.iter.adapters.rev.Rev (core.ops.range.Range Std.Usize)) × U × Std.U128),
-      (∃ e : Std.Usize, st.1 = ⟨{ start := 0#usize, «end» := e }⟩ ∧ e.val ≤ 4 ∧
+      (∃ e : Std.Usize, st.1 = ⟨⟨0#usize, e⟩⟩ ∧ e.val ≤ 4 ∧
         st.2.2.val < w d 0 ∧
         v n = v st.2.1 * w d 0 + st.2.2.val * 2^(64*e.val) + low n e.val ∧
         ∀ j, j < e.val → w st.2.1 j = 0) →
@@ -1059,7 +1059,7 @@ theorem div_loop0_spec (d n q0 : U) (e : Std.Usize) (he : e.val ≤ 4)
     unfold U256Muldiv.div_loop0
     obtain ⟨⟨q, k⟩, hqk, hpost⟩ := loop_exists (fun st => U256Muldiv.div_loop0.body d n st.1 st.2.1 st.2.2)
       (fun st : (core.iter.adapters.rev.Rev (core.ops.range.Range Std.Usize)) × U × Std.U128 =>
-        ∃ e : Std.Usize, st.1 = ⟨{ start := 0#usize, «end» := e }⟩ ∧ e.val ≤ 4 ∧
+        ∃ e : Std.Usize, st.1 = ⟨⟨0#usize, e⟩⟩ ∧ e.val ≤ 4 ∧
         st.2.2.val < w d 0 ∧
         v n = v st.2.1 * w d 0 + st.2.2.val * 2^(64*e.val) + low n e.val ∧
         ∀ j, j < e.val → w st.2.1 j = 0)
@@ -1107,7 +1107,7 @@ theorem div_loop0_spec (d n q0 : U) (e : Std.Usize) (he : e.val ≤ 4)
           have hz : w quot j.val = 0 := hqz j.val (by omega)
           rw [hz, hloqv] at hquot'v
           omega
-        refine ⟨.cont (⟨{ start := 0#usize, «end» := j }⟩, quot', k1), by
+        refine ⟨.cont (⟨⟨0#usize, j⟩⟩, quot', k1), by
           simp [hnext, hlok, hwnj, hd1, hd2, hq, hi2, hk1, hloq, hquot'],
           ⟨j, rfl, by omega, by rw [hk1v]; exact hk1lt, ?_, ?_⟩, by simp; omega⟩
         · have hpow : 2^(64*e.val) = 2^(64*j.val) * 2^64 := by
@@ -1132,7 +1132,7 @@ theorem div_loop0_spec (d n q0 : U) (e : Std.Usize) (he : e.val ≤ 4)
           exact hqz i (by omega)
       ) st hinv
     exact ⟨q, k, hqk, hpost.1, hpost.2⟩
-  exact hloop (⟨{ start := 0#usize, «end» := e }⟩, q0, 0#u128)
+  exact hloop (⟨⟨0#usize, e⟩⟩, q0, 0#u128)
     ⟨e, rfl, he, by simp; omega, by simpa [add_comm] using hinit, hq0⟩
 
 theorem wrapping_sub_u128 (a b : Std.U128) :
@@ -1173,14 +1173,14 @@ theorem v_eq_of_words_eq (x y : U) (h : ∀ i, i < 4 → w x i = w y i) : v x = 
 
 theorem div_loop_loop1_spec (j m : Std.Usize) (dividend divisor : U) (qhat : Std.U128)
     (hjm : j.val + m.val ≤ 4) (hq : qhat.val < 2^64) :
-    ∃ dividend' k, div_loop_loop1 { start := 0#usize, «end» := m } j dividend divisor qhat 0#u128
+    ∃ dividend' k, div_loop_loop1 ⟨0#usize, m⟩ j dividend divisor qhat 0#u128
         = ok (dividend', k) ∧ k.val < 2^64 ∧
       low dividend' (j.val + m.val)
           + qhat.val * low divisor m.val * 2^(64*j.val)
         = low dividend (j.val + m.val) + k.val * 2^(64*(j.val + m.val)) ∧
       ∀ i, (i < j.val ∨ j.val + m.val ≤ i) → i < 4 → w dividend' i = w dividend i := by
   have hloop : ∀ (st : (core.ops.range.Range Std.Usize) × U × Std.U128),
-      (∃ i : Std.Usize, st.1 = { start := i, «end» := m } ∧ i.val ≤ m.val ∧
+      (∃ i : Std.Usize, st.1 = ⟨i, m⟩ ∧ i.val ≤ m.val ∧
         st.2.2.val < 2^64 ∧
         low st.2.1 (j.val + i.val)
             + qhat.val * low divisor i.val * 2^(64*j.val)
@@ -1197,7 +1197,7 @@ theorem div_loop_loop1_spec (j m : Std.Usize) (dividend divisor : U) (qhat : Std
     obtain ⟨⟨dividend', k⟩, hdk, hpost⟩ := loop_exists
       (fun st => div_loop_loop1.body j divisor qhat st.1 st.2.1 st.2.2)
       (fun st : (core.ops.range.Range Std.Usize) × U × Std.U128 =>
-        ∃ i : Std.Usize, st.1 = { start := i, «end» := m } ∧ i.val ≤ m.val ∧
+        ∃ i : Std.Usize, st.1 = ⟨i, m⟩ ∧ i.val ≤ m.val ∧
         st.2.2.val < 2^64 ∧
         low st.2.1 (j.val + i.val)
             + qhat.val * low divisor i.val * 2^(64*j.val)
@@ -1246,7 +1246,7 @@ theorem div_loop_loop1_spec (j m : Std.Usize) (dividend divisor : U) (qhat : Std
             = (core.num.U128.wrapping_sub
                 (core.num.U128.wrapping_sub curw kk) lop).val / 2^64 := by
           rw [htshrval]; simp [U64_RESOLUTION]
-        refine ⟨.cont ({ start := i', «end» := m }, cur',
+        refine ⟨.cont (⟨i', m⟩, cur',
             UScalar.cast .U128
               (core.num.U64.wrapping_sub (UScalar.cast .U64 pshr)
                 (UScalar.cast .U64 tshr))), by
@@ -1338,18 +1338,18 @@ theorem div_loop_loop1_spec (j m : Std.Usize) (dividend divisor : U) (qhat : Std
           exact hwords t (by omega) ht4
       ) st hinv
     exact ⟨dividend', k, hdk, hpost.1, hpost.2.1, hpost.2.2⟩
-  exact hloop ({ start := 0#usize, «end» := m }, dividend, 0#u128)
+  exact hloop (⟨0#usize, m⟩, dividend, 0#u128)
     ⟨0#usize, rfl, by simp, by simp, by simp [low], fun t ht ht4 => rfl⟩
 
 theorem div_loop_loop2_spec (j m : Std.Usize) (dividend divisor : U) (t0 : Std.U128)
     (hjm : j.val + m.val ≤ 4) :
-    ∃ dividend' k, div_loop_loop2 { start := 0#usize, «end» := m } j dividend divisor 0#u128 t0
+    ∃ dividend' k, div_loop_loop2 ⟨0#usize, m⟩ j dividend divisor 0#u128 t0
         = ok (dividend', k) ∧ k.val ≤ 1 ∧
       low dividend' (j.val + m.val) + k.val * 2^(64*(j.val + m.val))
         = low dividend (j.val + m.val) + low divisor m.val * 2^(64*j.val) ∧
       ∀ i, (i < j.val ∨ j.val + m.val ≤ i) → i < 4 → w dividend' i = w dividend i := by
   have hloop : ∀ (st : (core.ops.range.Range Std.Usize) × U × Std.U128 × Std.U128),
-      (∃ i : Std.Usize, st.1 = { start := i, «end» := m } ∧ i.val ≤ m.val ∧
+      (∃ i : Std.Usize, st.1 = ⟨i, m⟩ ∧ i.val ≤ m.val ∧
         st.2.2.1.val ≤ 1 ∧
         low st.2.1 (j.val + i.val) + st.2.2.1.val * 2^(64*(j.val + i.val))
           = low dividend (j.val + i.val) + low divisor i.val * 2^(64*j.val) ∧
@@ -1364,7 +1364,7 @@ theorem div_loop_loop2_spec (j m : Std.Usize) (dividend divisor : U) (t0 : Std.U
     obtain ⟨⟨dividend', k⟩, hdk, hpost⟩ := loop_exists
       (fun st => div_loop_loop2.body j divisor st.1 st.2.1 st.2.2.1 st.2.2.2)
       (fun st : (core.ops.range.Range Std.Usize) × U × Std.U128 × Std.U128 =>
-        ∃ i : Std.Usize, st.1 = { start := i, «end» := m } ∧ i.val ≤ m.val ∧
+        ∃ i : Std.Usize, st.1 = ⟨i, m⟩ ∧ i.val ≤ m.val ∧
         st.2.2.1.val ≤ 1 ∧
         low st.2.1 (j.val + i.val) + st.2.2.1.val * 2^(64*(j.val + i.val))
           = low dividend (j.val + i.val) + low divisor i.val * 2^(64*j.val) ∧
@@ -1414,7 +1414,7 @@ theorem div_loop_loop2_spec (j m : Std.Usize) (dividend divisor : U) (t0 : Std.U
         obtain ⟨cur', hcur', hcur'w, -⟩ := update_word_eq cur ji hji4 neww
         obtain ⟨k1, hk1, hk1val⟩ := shr128_ex t1 U64_RESOLUTION (by simp [U64_RESOLUTION])
         have hk1v : k1.val = t1.val / 2^64 := by rw [hk1val]; simp [U64_RESOLUTION]
-        refine ⟨.cont ({ start := i', «end» := m }, cur', k1, t1), by
+        refine ⟨.cont (⟨i', m⟩, cur', k1, t1), by
           simp [hnext, hji, hcurw, hdivw, hneww, hcur', hk1, lift, ← ht1],
           ⟨i', rfl, by omega, ?_, ?_, ?_⟩, by show m.val - i'.val < m.val - i.val; omega⟩
         · rw [hk1v, ht1val]
@@ -1467,7 +1467,7 @@ theorem div_loop_loop2_spec (j m : Std.Usize) (dividend divisor : U) (t0 : Std.U
           exact hwords t (by omega) ht4
       ) st hinv
     exact ⟨dividend', k, hdk, hpost.1, hpost.2.1, hpost.2.2⟩
-  exact hloop ({ start := 0#usize, «end» := m }, dividend, 0#u128, t0)
+  exact hloop (⟨0#usize, m⟩, dividend, 0#u128, t0)
     ⟨0#usize, rfl, by simp, by simp, by simp [low], fun t ht ht4 => rfl⟩
 
 theorem div_loop_loop0_spec (d1 d1_2 q0 r0 cmp1 cmp2 : Std.U128)
@@ -2892,7 +2892,7 @@ theorem div_loop1_spec (divisor : U) (m e0 : Std.Usize)
     (hbound0 : carry0.val * 2^256 + v dividend0
       < v divisor * 2^(64*e0.val))
     (df qf : U)
-    (h : U256Muldiv.div_loop1 ⟨{ start := 0#usize, «end» := e0 }⟩ divisor
+    (h : U256Muldiv.div_loop1 ⟨⟨0#usize, e0⟩⟩ divisor
         dividend0 quotient0 m carry0 = ok (df, qf)) :
     carry0.val * 2^256 + v dividend0 = v qf * v divisor + v df ∧
     v df < v divisor := by
@@ -2904,7 +2904,7 @@ theorem div_loop1_spec (divisor : U) (m e0 : Std.Usize)
       U256Muldiv.div_loop1.body divisor m st.1 st.2.1 st.2.2.1 st.2.2.2)
     (fun st : core.iter.adapters.rev.Rev (core.ops.range.Range Std.Usize)
         × U × U × Std.U64 =>
-      ∃ e : Std.Usize, st.1 = ⟨{ start := 0#usize, «end» := e }⟩ ∧
+      ∃ e : Std.Usize, st.1 = ⟨⟨0#usize, e⟩⟩ ∧
         e.val + m.val ≤ 5 ∧
         N0 = v st.2.2.1 * D + (st.2.2.2.val * 2^256 + v st.2.1) ∧
         st.2.2.2.val * 2^256 + v st.2.1 < D * 2^(64*e.val) ∧
@@ -2955,7 +2955,7 @@ theorem div_loop1_spec (divisor : U) (m e0 : Std.Usize)
         simp only [hnext, Aeneas.Std.bind_ok] at hr
         obtain ⟨⟨⟨q', d'⟩, c'⟩, hstep, hr'⟩ := bind_ok_inv hr
         have hr'' : r = ControlFlow.cont
-            (⟨{ start := 0#usize, «end» := e' }⟩, d', q', c') :=
+            (⟨⟨0#usize, e'⟩⟩, d', q', c') :=
           (Result.ok_injective hr').symm
         subst hr''
         obtain ⟨digit, hdigit, hqv, hNeq, hbound', hqw'⟩ :=
@@ -3160,8 +3160,8 @@ theorem div_spec (n d : U) (rr : Bool) (q r : U)
           (core.iter.traits.iterator.IteratorRange core.iter.range.StepUsize)
           (core.ops.range.Range.Insts.DoubleEndedIterator
             core.iter.range.StepUsize)
-          { start := 0#usize, «end» := kn }
-        = ok ⟨{ start := 0#usize, «end» := kn }⟩ := by
+          ⟨0#usize, kn⟩
+        = ok ⟨⟨0#usize, kn⟩⟩ := by
       simp [core.iter.traits.iterator.Iterator.rev.trait_default,
         core.iter.traits.iterator.Iterator.rev.default]
     have hqeq : v q1 = v n / v d := by
@@ -3320,8 +3320,8 @@ theorem div_spec (n d : U) (rr : Bool) (q r : U)
         (core.iter.traits.iterator.IteratorRange core.iter.range.StepUsize)
         (core.ops.range.Range.Insts.DoubleEndedIterator
           core.iter.range.StepUsize)
-        { start := 0#usize, «end» := e0 }
-      = ok ⟨{ start := 0#usize, «end» := e0 }⟩ := by
+        ⟨0#usize, e0⟩
+      = ok ⟨⟨0#usize, e0⟩⟩ := by
     simp [core.iter.traits.iterator.Iterator.rev.trait_default,
       core.iter.traits.iterator.Iterator.rev.default]
   have hbound0 : carry.val * 2^256 + v n'
@@ -3360,7 +3360,7 @@ theorem div_spec (n d : U) (rr : Bool) (q r : U)
   change (do
       let dividend2 ← U256Muldiv.shift_left n s
       let (dividend3, quotient1) ←
-        U256Muldiv.div_loop1 ⟨{ start := 0#usize, «end» := e0 }⟩ d'
+        U256Muldiv.div_loop1 ⟨⟨0#usize, e0⟩⟩ d'
           dividend2 quot0 kd carry
       if rr = true then do
           let dividend4 ← U256Muldiv.shift_right dividend3 s
