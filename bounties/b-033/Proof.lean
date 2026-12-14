@@ -2439,8 +2439,6 @@ namespace B033
 open B030
 open orca_whirlpool_math
 abbrev U:=u256_math.U256Muldiv
-notation "V"=> B030.v
-notation "W"=> B030.w
 lemma bc {N D v:Nat} (hD:0< D) (hv:v=N/D+(if N%D=0 then 0 else 1)):N≤ v*D∧(v=0∨(v-1)*D< N):=by
  have hmod:N%D< D:=mod_lt N hD
  have hdecomp:N/D*D+N%D=N:=by rw[mul_comm];exact div_add_mod N D
@@ -2802,7 +2800,7 @@ lemma d8 {s e:Usize} {o:Option Usize} {iter1:iter.adapters.rev.Rev (ops.range.Ra
   have hpair:=ok_injective h
   obtain⟨h1,h2⟩:=(Prod.mk.injEq ..).mp hpair
   exact Or.inr ⟨hs,h1.symm,h2.symm⟩
-lemma c8 {x:U} {i:Usize} {z:U64} (hi:i.val<4) (h:index_usize x.items i=ok z):z.val=W x i.val:=by
+lemma c8 {x:U} {i:Usize} {z:U64} (hi:i.val<4) (h:index_usize x.items i=ok z):z.val=B030.w x i.val:=by
  obtain⟨z',hz',hz'val⟩:=ai x i hi
  unfold u256_math.U256Muldiv.get_word at hz'
  rw[h]at hz'
@@ -2810,9 +2808,9 @@ lemma c8 {x:U} {i:Usize} {z:U64} (hi:i.val<4) (h:index_usize x.items i=ok z):z.v
  rw[this];exact hz'val
 lemma aw:(u256_math.NUM_WORDS).val=4:=by
  simp[u256_math.NUM_WORDS]
-lemma cx {x y z:U} (h:u256_math.U256Muldiv.add x y=ok z):V z=(V x+V y)%2^256:=by
+lemma cx {x y z:U} (h:u256_math.U256Muldiv.add x y=ok z):B030.v z=(B030.v x+B030.v y)%2^256:=by
  obtain⟨r0,hr0,hr0v⟩:=ba 0#u128 0#u128
- have hr0v0:V r0=0:=by simpa using hr0v
+ have hr0v0:B030.v r0=0:=by simpa using hr0v
  unfold u256_math.U256Muldiv.add at h
  obtain⟨result0,hresult0,h⟩:=a0 h
  rw[hr0]at hresult0
@@ -2822,8 +2820,8 @@ lemma cx {x y z:U} (h:u256_math.U256Muldiv.add x y=ok z):V z=(V x+V y)%2^256:=by
  apply cd (fun st:ops.range.Range Usize × U × U128 =>
    u256_math.U256Muldiv.add_loop.body x y st.1 st.2.1 st.2.2)
   (fun st:ops.range.Range Usize × U × U128 =>
-   ∃s:Usize,st.1=⟨s,u256_math.NUM_WORDS⟩∧s.val≤4∧(∀i,s.val ≤ i→i<4→W st.2.1 i=0)∧V st.2.1+st.2.2.val*2^(64*s.val)=a3 x s.val+a3 y s.val∧st.2.2.val≤1)
-  (fun z:U=> V z=(V x+V y)%2^256)
+   ∃s:Usize,st.1=⟨s,u256_math.NUM_WORDS⟩∧s.val≤4∧(∀i,s.val ≤ i→i<4→B030.w st.2.1 i=0)∧B030.v st.2.1+st.2.2.val*2^(64*s.val)=a3 x s.val+a3 y s.val∧st.2.2.val≤1)
+  (fun z:U=> B030.v z=(B030.v x+B030.v y)%2^256)
   (fun st:ops.range.Range Usize × U × U128 =>
    4-st.1.start.val)
   _ _ _ z h
@@ -2867,34 +2865,34 @@ lemma cx {x y z:U} (h:u256_math.U256Muldiv.add x y=ok z):V z=(V x+V y)%2^256:=by
    subst hcarry1eq
    have hr2:r=ControlFlow.cont (⟨s',u256_math.NUM_WORDS⟩,result1',carry1'):=(ok_injective hr).symm
    subst hr2
-   have htval2:t.val=W x s.val+W y s.val+carry.val:=by
+   have htval2:t.val=B030.w x s.val+B030.w y s.val+carry.val:=by
     dsimp only at htval
     rw[htval,hi1val,hxw'val,hyw'val]
    refine⟨⟨s',rfl,by omega,?_,?_,?_⟩,by show 4-s'.val<4-s.val;omega⟩
    ·intro j hj hj4
-    show W result1' j=0
+    show B030.w result1' j=0
     rw[hwords1 j hj4]
     have hjs:j≠s.val:=by omega
     rw[if_neg hjs]
     exact hwords j (by omega) hj4
-   ·show V result1'+carry1'.val*2^(64*s'.val)=a3 x s'.val+a3 y s'.val
+   ·show B030.v result1'+carry1'.val*2^(64*s'.val)=a3 x s'.val+a3 y s'.val
     have hdecomp:t.val=lo'.val+carry1'.val*2^64:=by
      rw[hlo'val,hcarry1'val,mul_comm (t.val/2^64) (2^64)]
      exact (mod_add_div t.val (2^64)).symm
-    have hws:W rs s.val=0:=hwords s.val (le_refl _) hslt
+    have hws:B030.w rs s.val=0:=hwords s.val (le_refl _) hslt
     rw[hws]at hv1
     have hpow:2^(64*s'.val)=2^(64*s.val)*2^64:=by
      rw[hs'val]
      have:64*(s.val+1)=64*s.val+64:=by ring
      rw[this,pow_add]
-    have hlowx:a3 x s'.val=a3 x s.val+W x s.val*2^(64*s.val):=by
+    have hlowx:a3 x s'.val=a3 x s.val+B030.w x s.val*2^(64*s.val):=by
      rw[hs'val];exact a8 x s.val
-    have hlowy:a3 y s'.val=a3 y s.val+W y s.val*2^(64*s.val):=by
+    have hlowy:a3 y s'.val=a3 y s.val+B030.w y s.val*2^(64*s.val):=by
      rw[hs'val];exact a8 y s.val
     rw[hpow,hlowx,hlowy]
     have htP:t.val*2^(64*s.val)=lo'.val*2^(64*s.val)+carry1'.val*(2^(64*s.val)*2^64):=by
      rw[hdecomp];ring
-    have htP2:t.val*2^(64*s.val)=W x s.val*2^(64*s.val)+W y s.val*2^(64*s.val)+carry.val*2^(64*s.val):=by
+    have htP2:t.val*2^(64*s.val)=B030.w x s.val*2^(64*s.val)+B030.w y s.val*2^(64*s.val)+carry.val*2^(64*s.val):=by
      rw[htval2];ring
     omega
    ·show carry1'.val≤1
@@ -2922,9 +2920,9 @@ lemma cx {x y z:U} (h:u256_math.U256Muldiv.add x y=ok z):V z=(V x+V y)%2^256:=by
   ·intro i _ hi
    exact ab r0 hr0v0 i hi
   ·simp[hr0v0,a3]
-lemma el {x y z:U} (h:u256_math.U256Muldiv.sub x y=ok z):∃c:Nat,c≤1∧V x+c*2^256=V y+V z:=by
+lemma el {x y z:U} (h:u256_math.U256Muldiv.sub x y=ok z):∃c:Nat,c≤1∧B030.v x+c*2^256=B030.v y+B030.v z:=by
  obtain⟨r0,hr0,hr0v⟩:=ba 0#u128 0#u128
- have hr0v0:V r0=0:=by simpa using hr0v
+ have hr0v0:B030.v r0=0:=by simpa using hr0v
  unfold u256_math.U256Muldiv.sub at h
  obtain⟨result0,hresult0,h⟩:=a0 h
  rw[hr0]at hresult0
@@ -2934,8 +2932,8 @@ lemma el {x y z:U} (h:u256_math.U256Muldiv.sub x y=ok z):∃c:Nat,c≤1∧V x+c*
  apply cd (fun st:ops.range.Range Usize × U × U64 =>
    u256_math.U256Muldiv.sub_loop.body x y st.1 st.2.1 st.2.2)
   (fun st:ops.range.Range Usize × U × U64 =>
-   ∃s:Usize,st.1=⟨s,u256_math.NUM_WORDS⟩∧s.val≤4∧(∀i,s.val ≤ i→i<4→W st.2.1 i=0)∧a3 x s.val+st.2.2.val*2^(64*s.val)=a3 y s.val+V st.2.1∧st.2.2.val≤1)
-  (fun z:U=>∃c:Nat,c≤1∧V x+c*2^256=V y+V z)
+   ∃s:Usize,st.1=⟨s,u256_math.NUM_WORDS⟩∧s.val≤4∧(∀i,s.val ≤ i→i<4→B030.w st.2.1 i=0)∧a3 x s.val+st.2.2.val*2^(64*s.val)=a3 y s.val+B030.v st.2.1∧st.2.2.val≤1)
+  (fun z:U=>∃c:Nat,c≤1∧B030.v x+c*2^256=B030.v y+B030.v z)
   (fun st:ops.range.Range Usize × U × U64 =>
    4-st.1.start.val)
   _ _ _ z h
@@ -2979,8 +2977,8 @@ lemma el {x y z:U} (h:u256_math.U256Muldiv.sub x y=ok z):∃c:Nat,c≤1∧V x+c*
    ·rw[if_pos hof0]at hr
     have hr2:r=ControlFlow.cont (⟨s',u256_math.NUM_WORDS⟩,result1',1#u64):=(ok_injective hr).symm
     subst hr2
-    have hword:W x s.val+1*2^64=W y s.val+carry.val+t1.val:=by
-     have hxwlt:W x s.val< W y s.val:=by
+    have hword:B030.w x s.val+1*2^64=B030.w y s.val+carry.val+t1.val:=by
+     have hxwlt:B030.w x s.val< B030.w y s.val:=by
       by_contra hge
       rw[if_neg hge]at hspec0
       rw[hspec0.2]at hof0
@@ -2994,23 +2992,23 @@ lemma el {x y z:U} (h:u256_math.U256Muldiv.sub x y=ok z):∃c:Nat,c≤1∧V x+c*
      omega
     refine⟨⟨s',rfl,by omega,?_,?_,by show (1#u64).val≤1;decide⟩,by show 4-s'.val<4-s.val;omega⟩
     ·intro j hj hj4
-     show W result1' j=0
+     show B030.w result1' j=0
      rw[hwords1 j hj4]
      rw[if_neg (by omega:j≠s.val)]
      exact hwords j (by omega) hj4
-    ·show a3 x s'.val+(1#u64).val*2^(64*s'.val)=a3 y s'.val+V result1'
-     have hws:W rs s.val=0:=hwords s.val (le_refl _) hslt
+    ·show a3 x s'.val+(1#u64).val*2^(64*s'.val)=a3 y s'.val+B030.v result1'
+     have hws:B030.w rs s.val=0:=hwords s.val (le_refl _) hslt
      rw[hws]at hv1
      have hpow:2^(64*s'.val)=2^(64*s.val)*2^64:=by
       rw[hs'val]
       have h64:64*(s.val+1)=64*s.val+64:=by ring
       rw[h64,pow_add]
-     have hlowx:a3 x s'.val=a3 x s.val+W x s.val*2^(64*s.val):=by
+     have hlowx:a3 x s'.val=a3 x s.val+B030.w x s.val*2^(64*s.val):=by
       rw[hs'val];exact a8 x s.val
-     have hlowy:a3 y s'.val=a3 y s.val+W y s.val*2^(64*s.val):=by
+     have hlowy:a3 y s'.val=a3 y s.val+B030.w y s.val*2^(64*s.val):=by
       rw[hs'val];exact a8 y s.val
      rw[hpow,hlowx,hlowy]
-     have hwordP:(W x s.val+1*2^64)*2^(64*s.val)=(W y s.val+carry.val+t1.val)*2^(64*s.val):=by
+     have hwordP:(B030.w x s.val+1*2^64)*2^(64*s.val)=(B030.w y s.val+carry.val+t1.val)*2^(64*s.val):=by
       rw[hword]
      have h1v:(1#u64).val=1:=rfl
      rw[h1v]
@@ -3024,8 +3022,8 @@ lemma el {x y z:U} (h:u256_math.U256Muldiv.sub x y=ok z):∃c:Nat,c≤1∧V x+c*
     ·rw[if_pos hof1]at hr
      have hr2:r=ControlFlow.cont (⟨s',u256_math.NUM_WORDS⟩,result1',1#u64):=(ok_injective hr).symm
      subst hr2
-     have hword:W x s.val+1*2^64=W y s.val+carry.val+t1.val:=by
-      have hxwge:¬ W x s.val< W y s.val:=by
+     have hword:B030.w x s.val+1*2^64=B030.w y s.val+carry.val+t1.val:=by
+      have hxwge:¬ B030.w x s.val< B030.w y s.val:=by
        intro hlt
        rw[if_pos hlt]at hspec0
        rw[hspec0.2]at hof0f
@@ -3040,23 +3038,23 @@ lemma el {x y z:U} (h:u256_math.U256Muldiv.sub x y=ok z):∃c:Nat,c≤1∧V x+c*
       omega
      refine⟨⟨s',rfl,by omega,?_,?_,by show (1#u64).val≤1;decide⟩,by show 4-s'.val<4-s.val;omega⟩
      ·intro j hj hj4
-      show W result1' j=0
+      show B030.w result1' j=0
       rw[hwords1 j hj4]
       rw[if_neg (by omega:j≠s.val)]
       exact hwords j (by omega) hj4
-     ·show a3 x s'.val+(1#u64).val*2^(64*s'.val)=a3 y s'.val+V result1'
-      have hws:W rs s.val=0:=hwords s.val (le_refl _) hslt
+     ·show a3 x s'.val+(1#u64).val*2^(64*s'.val)=a3 y s'.val+B030.v result1'
+      have hws:B030.w rs s.val=0:=hwords s.val (le_refl _) hslt
       rw[hws]at hv1
       have hpow:2^(64*s'.val)=2^(64*s.val)*2^64:=by
        rw[hs'val]
        have h64:64*(s.val+1)=64*s.val+64:=by ring
        rw[h64,pow_add]
-      have hlowx:a3 x s'.val=a3 x s.val+W x s.val*2^(64*s.val):=by
+      have hlowx:a3 x s'.val=a3 x s.val+B030.w x s.val*2^(64*s.val):=by
        rw[hs'val];exact a8 x s.val
-      have hlowy:a3 y s'.val=a3 y s.val+W y s.val*2^(64*s.val):=by
+      have hlowy:a3 y s'.val=a3 y s.val+B030.w y s.val*2^(64*s.val):=by
        rw[hs'val];exact a8 y s.val
       rw[hpow,hlowx,hlowy]
-      have hwordP:(W x s.val+1*2^64)*2^(64*s.val)=(W y s.val+carry.val+t1.val)*2^(64*s.val):=by
+      have hwordP:(B030.w x s.val+1*2^64)*2^(64*s.val)=(B030.w y s.val+carry.val+t1.val)*2^(64*s.val):=by
        rw[hword]
       have h1v:(1#u64).val=1:=rfl
       rw[h1v]
@@ -3068,8 +3066,8 @@ lemma el {x y z:U} (h:u256_math.U256Muldiv.sub x y=ok z):∃c:Nat,c≤1∧V x+c*
      rw[if_neg (by simp[hof1f])]at hr
      have hr2:r=ControlFlow.cont (⟨s',u256_math.NUM_WORDS⟩,result1',0#u64):=(ok_injective hr).symm
      subst hr2
-     have hword:W x s.val+0*2^64=W y s.val+carry.val+t1.val:=by
-      have hxwge:¬ W x s.val< W y s.val:=by
+     have hword:B030.w x s.val+0*2^64=B030.w y s.val+carry.val+t1.val:=by
+      have hxwge:¬ B030.w x s.val< B030.w y s.val:=by
        intro hlt
        rw[if_pos hlt]at hspec0
        rw[hspec0.2]at hof0f
@@ -3084,23 +3082,23 @@ lemma el {x y z:U} (h:u256_math.U256Muldiv.sub x y=ok z):∃c:Nat,c≤1∧V x+c*
       omega
      refine⟨⟨s',rfl,by omega,?_,?_,by show (0#u64).val≤1;decide⟩,by show 4-s'.val<4-s.val;omega⟩
      ·intro j hj hj4
-      show W result1' j=0
+      show B030.w result1' j=0
       rw[hwords1 j hj4]
       rw[if_neg (by omega:j≠s.val)]
       exact hwords j (by omega) hj4
-     ·show a3 x s'.val+(0#u64).val*2^(64*s'.val)=a3 y s'.val+V result1'
-      have hws:W rs s.val=0:=hwords s.val (le_refl _) hslt
+     ·show a3 x s'.val+(0#u64).val*2^(64*s'.val)=a3 y s'.val+B030.v result1'
+      have hws:B030.w rs s.val=0:=hwords s.val (le_refl _) hslt
       rw[hws]at hv1
       have hpow:2^(64*s'.val)=2^(64*s.val)*2^64:=by
        rw[hs'val]
        have h64:64*(s.val+1)=64*s.val+64:=by ring
        rw[h64,pow_add]
-      have hlowx:a3 x s'.val=a3 x s.val+W x s.val*2^(64*s.val):=by
+      have hlowx:a3 x s'.val=a3 x s.val+B030.w x s.val*2^(64*s.val):=by
        rw[hs'val];exact a8 x s.val
-      have hlowy:a3 y s'.val=a3 y s.val+W y s.val*2^(64*s.val):=by
+      have hlowy:a3 y s'.val=a3 y s.val+B030.w y s.val*2^(64*s.val):=by
        rw[hs'val];exact a8 y s.val
       rw[hpow,hlowx,hlowy]
-      have hwordP:(W x s.val+0*2^64)*2^(64*s.val)=(W y s.val+carry.val+t1.val)*2^(64*s.val):=by
+      have hwordP:(B030.w x s.val+0*2^64)*2^(64*s.val)=(B030.w y s.val+carry.val+t1.val)*2^(64*s.val):=by
        rw[hword]
       have h0v:(0#u64).val=0:=rfl
       rw[h0v]
@@ -3113,13 +3111,13 @@ lemma el {x y z:U} (h:u256_math.U256Muldiv.sub x y=ok z):∃c:Nat,c≤1∧V x+c*
    rw[hsval]at heq
    rw[al,al]at heq
    norm_num at heq
-   change V x+carry.val*2^256=V y+V rs at heq
+   change B030.v x+carry.val*2^256=B030.v y+B030.v rs at heq
    exact heq
  ·refine⟨0#usize,rfl,by simp,?_,?_,by simp⟩
   ·intro i _ hi
    exact ab r0 hr0v0 i hi
   ·simp[hr0v0,a3]
-lemma ej {x y:U} {b:Bool} (h:u256_math.U256Muldiv.lte x y=ok b):b=true↔V x≤ V y:=by
+lemma ej {x y:U} {b:Bool} (h:u256_math.U256Muldiv.lte x y=ok b):b=true↔B030.v x≤ B030.v y:=by
  unfold u256_math.U256Muldiv.lte at h
  obtain⟨s,hs,h⟩:=a0 h
  simp only[lift]at hs
@@ -3135,8 +3133,8 @@ lemma ej {x y:U} {b:Bool} (h:u256_math.U256Muldiv.lte x y=ok b):b=true↔V x≤ 
  apply cd (fun it2:iter.adapters.rev.Rev (ops.range.Range Usize) =>
    u256_math.U256Muldiv.lte_loop.body x.items y it2)
   (fun it2:iter.adapters.rev.Rev (ops.range.Range Usize) =>
-   ∃e:Usize,it2=⟨⟨0#usize,e⟩⟩∧e.val≤4∧∀i,e.val ≤ i→i<4→W x i=W y i)
-  (fun b:Bool=> b=true↔V x≤ V y)
+   ∃e:Usize,it2=⟨⟨0#usize,e⟩⟩∧e.val≤4∧∀i,e.val ≤ i→i<4→B030.w x i=B030.w y i)
+  (fun b:Bool=> b=true↔B030.v x≤ B030.v y)
   (fun it2:iter.adapters.rev.Rev (ops.range.Range Usize) =>
    it2.iter.end.val)
   _ _ _ b h
@@ -3148,7 +3146,7 @@ lemma ej {x y:U} {b:Bool} (h:u256_math.U256Muldiv.lte x y=ok b):b=true↔V x≤ 
   ·
    have he'lt:e'.val<4:=by simp at helt;omega
    obtain⟨xw,hxw,hr⟩:=a0 hr
-   have hxwval:xw.val=W x e'.val:=c8 he'lt hxw
+   have hxwval:xw.val=B030.w x e'.val:=c8 he'lt hxw
    obtain⟨yw,hyw,hr⟩:=a0 hr
    obtain⟨yw',hyw',hyw'val⟩:=ai y e' he'lt
    unfold u256_math.U256Muldiv.get_word at hyw'
@@ -3172,7 +3170,7 @@ lemma ej {x y:U} {b:Bool} (h:u256_math.U256Muldiv.lte x y=ok b):b=true↔V x≤ 
     rw[hcmp]at hr
     have hr2:r=ControlFlow.done true:=(ok_injective hr).symm
     subst hr2
-    have hlt:W x e'.val< W y e'.val:=by
+    have hlt:B030.w x e'.val< B030.w y e'.val:=by
      have h1:xw.val< yw'.val:=by
       have h2:=compare_lt_iff_lt.mp hcmp
       exact h2
@@ -3201,7 +3199,7 @@ lemma ej {x y:U} {b:Bool} (h:u256_math.U256Muldiv.lte x y=ok b):b=true↔V x≤ 
     rw[hcmp]at hr
     have hr2:r=ControlFlow.cont ⟨⟨0#usize,e'⟩⟩:=(ok_injective hr).symm
     subst hr2
-    have heqw:W x e'.val=W y e'.val:=by
+    have heqw:B030.w x e'.val=B030.w y e'.val:=by
      have h1:xw.val=yw'.val:=by
       have h2:=compare_eq_iff_eq.mp hcmp
       exact h2
@@ -3215,7 +3213,7 @@ lemma ej {x y:U} {b:Bool} (h:u256_math.U256Muldiv.lte x y=ok b):b=true↔V x≤ 
     rw[hcmp]at hr
     have hr2:r=ControlFlow.done false:=(ok_injective hr).symm
     subst hr2
-    have hgt:W y e'.val< W x e'.val:=by
+    have hgt:B030.w y e'.val< B030.w x e'.val:=by
      have h1:yw'.val< xw.val:=by
       have h2:=compare_gt_iff_gt.mp hcmp
       exact h2
@@ -3244,7 +3242,7 @@ lemma ej {x y:U} {b:Bool} (h:u256_math.U256Muldiv.lte x y=ok b):b=true↔V x≤ 
    have heval:e.val=0:=by simp at hege;omega
    have hr2:r=ControlFlow.done true:=(ok_injective hr).symm
    subst hr2
-   have hveq:V x=V y:=by
+   have hveq:B030.v x=B030.v y:=by
     apply dk
     intro i hi
     exact heq i (by omega) hi
@@ -3253,14 +3251,14 @@ lemma ej {x y:U} {b:Bool} (h:u256_math.U256Muldiv.lte x y=ok b):b=true↔V x≤ 
    ·intro _;rfl
  ·refine⟨4#usize,rfl,by decide,?_⟩
   intro i hi hi4;simp at hi;omega
-lemma dg {x:U} {b:Bool} (h:u256_math.U256Muldiv.is_zero x=ok b):b=true↔V x=0:=by
+lemma dg {x:U} {b:Bool} (h:u256_math.U256Muldiv.is_zero x=ok b):b=true↔B030.v x=0:=by
  unfold u256_math.U256Muldiv.is_zero at h
  unfold u256_math.U256Muldiv.is_zero_loop at h
  apply cd (fun it2:ops.range.Range Usize =>
    u256_math.U256Muldiv.is_zero_loop.body x it2)
   (fun it2:ops.range.Range Usize =>
-   ∃s:Usize,it2=⟨s,u256_math.NUM_WORDS⟩∧s.val≤4∧∀i,i< s.val→W x i=0)
-  (fun b:Bool=> b=true↔V x=0)
+   ∃s:Usize,it2=⟨s,u256_math.NUM_WORDS⟩∧s.val≤4∧∀i,i< s.val→B030.w x i=0)
+  (fun b:Bool=> b=true↔B030.v x=0)
   (fun it2:ops.range.Range Usize=>4-it2.start.val)
   _ _ _ b h
  ·rintro it2 ⟨s,rfl,hs4,hzero⟩ r hr
@@ -3270,7 +3268,7 @@ lemma dg {x:U} {b:Bool} (h:u256_math.U256Muldiv.is_zero x=ok b):b=true↔V x=0:=
    ⟨hslt,rfl,s',hs'val,rfl⟩ | ⟨hsge,rfl,rfl⟩
   ·rw[aw]at hslt
    obtain⟨xw,hxw,hr⟩:=a0 hr
-   have hxwval:xw.val=W x s.val:=c8 hslt hxw
+   have hxwval:xw.val=B030.w x s.val:=c8 hslt hxw
    by_cases hne:xw=0#u64
    ·simp[hne]at hr
     have hxw0:xw.val=0:=by rw[hne];rfl
@@ -3298,7 +3296,7 @@ lemma dg {x:U} {b:Bool} (h:u256_math.U256Muldiv.is_zero x=ok b):b=true↔V x=0:=
    have hsval:s.val=4:=by omega
    have hr2:r=ControlFlow.done true:=(ok_injective hr).symm
    subst hr2
-   have hv0:V x=0:=by
+   have hv0:B030.v x=0:=by
     apply br
     intro i _ hi
     exact hzero i (by omega)
@@ -3307,9 +3305,9 @@ lemma dg {x:U} {b:Bool} (h:u256_math.U256Muldiv.is_zero x=ok b):b=true↔V x=0:=
    ·intro _;rfl
  ·refine⟨0#usize,rfl,by simp,?_⟩
   intro i hi;simp at hi
-lemma c6 {x z:U} (h:u256_math.U256Muldiv.shift_word_left x=ok z):W z 0=0∧∀j,1 ≤ j→j<4→W z j=W x (j-1):=by
+lemma c6 {x z:U} (h:u256_math.U256Muldiv.shift_word_left x=ok z):B030.w z 0=0∧∀j,1 ≤ j→j<4→B030.w z j=B030.w x (j-1):=by
  obtain⟨r0,hr0,hr0v⟩:=ba 0#u128 0#u128
- have hr0v0:V r0=0:=by simpa using hr0v
+ have hr0v0:B030.v r0=0:=by simpa using hr0v
  unfold u256_math.U256Muldiv.shift_word_left at h
  obtain⟨result0,hresult0,h⟩:=a0 h
  rw[hr0]at hresult0
@@ -3328,8 +3326,8 @@ lemma c6 {x z:U} (h:u256_math.U256Muldiv.shift_word_left x=ok z):W z 0=0∧∀j,
  apply cd (fun st:iter.adapters.rev.Rev (ops.range.Range Usize) × U =>
    u256_math.U256Muldiv.shift_word_left_loop.body x st.1 st.2)
   (fun st:iter.adapters.rev.Rev (ops.range.Range Usize) × U =>
-   ∃e:Usize,st.1=⟨⟨0#usize,e⟩⟩∧e.val≤3∧W st.2 0=0∧∀j,e.val< j→j<4→W st.2 j=W x (j-1))
-  (fun z:U=> W z 0=0∧∀j,1 ≤ j→j<4→W z j=W x (j-1))
+   ∃e:Usize,st.1=⟨⟨0#usize,e⟩⟩∧e.val≤3∧B030.w st.2 0=0∧∀j,e.val< j→j<4→B030.w st.2 j=B030.w x (j-1))
+  (fun z:U=> B030.w z 0=0∧∀j,1 ≤ j→j<4→B030.w z j=B030.w x (j-1))
   (fun st:iter.adapters.rev.Rev (ops.range.Range Usize) × U =>
    st.1.iter.end.val)
   _ _ _ z h
@@ -3341,7 +3339,7 @@ lemma c6 {x z:U} (h:u256_math.U256Muldiv.shift_word_left x=ok z):W z 0=0∧∀j,
    ⟨helt,e',he'val,rfl,rfl⟩ | ⟨hege,rfl,rfl⟩
   ·have he'lt:e'.val<3:=by simp at helt;omega
    obtain⟨xw,hxw,hr⟩:=a0 hr
-   have hxwval:xw.val=W x e'.val:=c8 (by omega) hxw
+   have hxwval:xw.val=B030.w x e'.val:=c8 (by omega) hxw
    obtain⟨i2,hi2,hr⟩:=a0 hr
    obtain⟨hi2val,-⟩:=bn hi2
    change i2.val=e'.val+1 at hi2val
@@ -3353,7 +3351,7 @@ lemma c6 {x z:U} (h:u256_math.U256Muldiv.shift_word_left x=ok z):W z 0=0∧∀j,
    rw[harr']at harr
    have harreq:arr'=arr:=ok_injective harr
    subst harreq
-   have hwords1:∀j,j<4→W (⟨arr'⟩:U) j=if j=i2.val then xw.val else W rs j:=by
+   have hwords1:∀j,j<4→B030.w (⟨arr'⟩:U) j=if j=i2.val then xw.val else B030.w rs j:=by
     intro j hj
     have hval:arr'.val=rs.items.val.set i2.val xw:=by
      rw[harrval];simp
@@ -3366,12 +3364,12 @@ lemma c6 {x z:U} (h:u256_math.U256Muldiv.shift_word_left x=ok z):W z 0=0∧∀j,
    have hr2:r=ControlFlow.cont (⟨⟨0#usize,e'⟩⟩,(⟨arr'⟩:U)):=(ok_injective hr).symm
    subst hr2
    refine⟨⟨e',rfl,by omega,?_,?_⟩,by simp;omega⟩
-   ·show W (⟨arr'⟩:U) 0=0
+   ·show B030.w (⟨arr'⟩:U) 0=0
     rw[hwords1 0 (by omega)]
     rw[if_neg (by omega:¬ (0=i2.val))]
     exact hw0
    ·intro j hj hj4
-    show W (⟨arr'⟩:U) j=W x (j-1)
+    show B030.w (⟨arr'⟩:U) j=B030.w x (j-1)
     rw[hwords1 j hj4]
     by_cases hji:j=i2.val
     ·rw[if_pos hji,hxwval]
@@ -3389,12 +3387,12 @@ lemma c6 {x z:U} (h:u256_math.U256Muldiv.shift_word_left x=ok z):W z 0=0∧∀j,
   ·exact ab r0 hr0v0 0 (by omega)
   ·intro j hj hj4
    have h1:=ab r0 hr0v0 j hj4
-   have h2:W x (j-1)=0:=by
+   have h2:B030.w x (j-1)=0:=by
     omega
    omega
-lemma bb {x z:U} (h:u256_math.U256Muldiv.checked_shift_word_left x=ok (some z)):W x 3=0∧V z=V x*2^64:=by
+lemma bb {x z:U} (h:u256_math.U256Muldiv.checked_shift_word_left x=ok (some z)):B030.w x 3=0∧B030.v z=B030.v x*2^64:=by
  obtain⟨a,b,c,d,rfl⟩:=cj x
- have hlast:W (k0 a b c d) 3=d.val:=rfl
+ have hlast:B030.w (k0 a b c d) 3=d.val:=rfl
  unfold u256_math.U256Muldiv.checked_shift_word_left at h
  obtain⟨s,hs,h⟩:=a0 h
  simp only[lift]at hs
@@ -3422,7 +3420,7 @@ lemma bb {x z:U} (h:u256_math.U256Muldiv.checked_shift_word_left x=ok (some z)):
    show (0#u64).val< d.val;simp;omega
   rw[if_pos hd2]at h
   simp at h
-lemma cc {a b:U128} {z:U} (h:u256_math.mul_u256 a b=ok z):V z=a.val*b.val:=by
+lemma cc {a b:U128} {z:U} (h:u256_math.mul_u256 a b=ok z):B030.v z=a.val*b.val:=by
  unfold u256_math.mul_u256 at h
  obtain⟨i,hi,h⟩:=a0 h
  obtain⟨i',hi',hival⟩:=bo a
@@ -3502,7 +3500,7 @@ lemma cc {a b:U128} {z:U} (h:u256_math.mul_u256 a b=ok z):V z=a.val*b.val:=by
   rw[hi8val,hi11val]
   exact (mod_add_div c1.val (2^64)).symm
  nlinarith [ha,hb,hc0val,ha1val,hb0val,hc0d,ha1d,hb0d,hc1d,hi6val,hc1val,hc01val,hi10val,hi12val,hi14val,hc11val,hz'val]
-lemma b6 {x:U} {z:U128} (h:u256_math.U256Muldiv.try_into_u128 x=ok (result.Result.Ok z)):z.val=V x∧V x<2^128:=by
+lemma b6 {x:U} {z:U128} (h:u256_math.U256Muldiv.try_into_u128 x=ok (result.Result.Ok z)):z.val=B030.v x∧B030.v x<2^128:=by
  have horig:=h
  obtain⟨k,hk,hk4,hkzero,hkne⟩:=b7 x
  unfold u256_math.U256Muldiv.try_into_u128 at h
@@ -3515,8 +3513,8 @@ lemma b6 {x:U} {z:U128} (h:u256_math.U256Muldiv.try_into_u128 x=ok (result.Resul
    show (2#usize).val< k.val;simp;omega
   rw[if_pos hcond]at h
   simp at h
- ·have hw2:W x 2=0:=hkzero 2 (by omega) (by omega)
-  have hw3:W x 3=0:=hkzero 3 (by omega) (by omega)
+ ·have hw2:B030.w x 2=0:=hkzero 2 (by omega) (by omega)
+  have hw3:B030.w x 3=0:=hkzero 3 (by omega) (by omega)
   obtain⟨z',hz',hz'val⟩:=b2 x hw2 hw3
   rw[hz']at horig
   have hzz:z'=z:=by
@@ -3524,22 +3522,22 @@ lemma b6 {x:U} {z:U128} (h:u256_math.U256Muldiv.try_into_u128 x=ok (result.Resul
    exact result.Result.Ok.inj h1
   subst hzz
   exact⟨hz'val,by rw[←hz'val];exact aj z'⟩
-lemma b9 {x:U} {e:errors.ErrorCode} (h:u256_math.U256Muldiv.try_into_u128 x=ok (result.Result.Err e)):2^128≤ V x:=by
+lemma b9 {x:U} {e:errors.ErrorCode} (h:u256_math.U256Muldiv.try_into_u128 x=ok (result.Result.Err e)):2^128≤ B030.v x:=by
  obtain⟨k,hk,hk4,hkzero,hkne⟩:=b7 x
  by_cases hk2:k.val>2
- ·have hkne0:W x (k.val-1)≠0:=by
+ ·have hkne0:B030.w x (k.val-1)≠0:=by
    rcases hkne with h0 | hne
    ·omega
    ·exact hne
   have hpow:=ae x k.val (by omega) hk4 hkne0
   have hcases:k.val=3∨k.val=4:=by omega
   rcases hcases with hc | hc<;> rw[hc]at hpow<;> norm_num at hpow ⊢<;> omega
- ·have hw2:W x 2=0:=hkzero 2 (by omega) (by omega)
-  have hw3:W x 3=0:=hkzero 3 (by omega) (by omega)
+ ·have hw2:B030.w x 2=0:=hkzero 2 (by omega) (by omega)
+  have hw3:B030.w x 3=0:=hkzero 3 (by omega) (by omega)
   obtain⟨z',hz',-⟩:=b2 x hw2 hw3
   rw[hz']at h
   simp at h
-lemma ch {n d:U} (hd:0< V d) {ru:Bool} {z:U128} (h:bit_math.div_round_up_if_u256 n d ru=ok (result.Result.Ok z)):if ru then V n≤ z.val*V d∧(z.val=0∨(z.val-1)*V d< V n) else z.val*V d≤ V n∧V n<(z.val+1)*V d:=by
+lemma ch {n d:U} (hd:0< B030.v d) {ru:Bool} {z:U128} (h:bit_math.div_round_up_if_u256 n d ru=ok (result.Result.Ok z)):if ru then B030.v n≤ z.val*B030.v d∧(z.val=0∨(z.val-1)*B030.v d< B030.v n) else z.val*B030.v d≤ B030.v n∧B030.v n<(z.val+1)*B030.v d:=by
  unfold bit_math.div_round_up_if_u256 at h
  obtain⟨⟨q,r⟩,hdiv,h⟩:=a0 h
  obtain⟨hqv,hrv⟩:=eg n d ru q r hdiv
@@ -3561,8 +3559,8 @@ lemma ch {n d:U} (hd:0< V d) {ru:Bool} {z:U128} (h:bit_math.div_round_up_if_u256
    rw[if_pos rfl]at hres
    have hreseq:q=res:=ok_injective hres
    subst hreseq
-   have hmod:V n%V d=0:=by
-    have h1:V r=0:=hbiff.mp rfl
+   have hmod:B030.v n%B030.v d=0:=by
+    have h1:B030.v r=0:=hbiff.mp rfl
     rw[hrv]at h1
     simpa using h1
    apply bc hd
@@ -3575,34 +3573,34 @@ lemma ch {n d:U} (hd:0< V d) {ru:Bool} {z:U128} (h:bit_math.div_round_up_if_u256
    rw[hum']at hum
    have humeq:um'=um:=ok_injective hum
    subst humeq
-   have humval:V um'=1:=by simpa using hum'val
+   have humval:B030.v um'=1:=by simpa using hum'val
    have hresval:=cx hres
    rw[humval]at hresval
-   have hmod:V n%V d≠0:=by
+   have hmod:B030.v n%B030.v d≠0:=by
     intro hmod0
-    have h1:V r≠0:=by
+    have h1:B030.v r≠0:=by
      intro hr0
      have h2:=hbiff.mpr hr0
      simp at h2
     rw[hrv]at h1
     simp[hmod0]at h1
-   have hd2:1< V d:=by
+   have hd2:1< B030.v d:=by
     by_contra hle
-    have hd1:V d=1:=by omega
+    have hd1:B030.v d=1:=by omega
     rw[hd1,mod_one]at hmod
     exact hmod rfl
-   have hnpos:0< V n:=by
+   have hnpos:0< B030.v n:=by
     by_contra hle
     simp at hle
     rw[hle]at hmod
     simp at hmod
-   have hqlt:V q< V n:=by
+   have hqlt:B030.v q< B030.v n:=by
     rw[hqv]
     exact div_lt_self hnpos hd2
-   have hqbound:V q+1<2^256:=by
+   have hqbound:B030.v q+1<2^256:=by
     have h1:=c3 n
     omega
-   have hz2:z.val=V n/V d+1:=by
+   have hz2:z.val=B030.v n/B030.v d+1:=by
     rw[hzval,hresval,mod_eq_of_lt hqbound,hqv]
    apply bc hd
    rw[hz2,if_neg hmod]
@@ -3618,7 +3616,7 @@ lemma di {p0 p1 liq:U128} {ru:Bool} {adu:token_math.AmountDeltaU64} (hlo:0< min 
  have hdiffv:diff.val=max p0.val p1.val-min p0.val p1.val:=by
   rw[hdiffval,hav,hbv]
  obtain⟨um,hum,h⟩:=a0 h
- have humv:V um=liq.val*diff.val:=cc hum
+ have humv:B030.v um=liq.val*diff.val:=cc hum
  obtain⟨o,ho,h⟩:=a0 h
  obtain⟨r,hr,h⟩:=a0 h
  obtain⟨cf,hcf,h⟩:=a0 h
@@ -3637,22 +3635,22 @@ lemma di {p0 p1 liq:U128} {ru:Bool} {adu:token_math.AmountDeltaU64} (hlo:0< min 
     rw[h1]
   rw[hov]at ho
   obtain⟨-,hvalv⟩:=bb ho
-  have hNv:V val=liq.val*(max p0.val p1.val-min p0.val p1.val)*2^64:=by
+  have hNv:B030.v val=liq.val*(max p0.val p1.val-min p0.val p1.val)*2^64:=by
    rw[hvalv,humv,hdiffv]
   obtain⟨den,hden,h⟩:=a0 h
-  have hdenv:V den=max p0.val p1.val*min p0.val p1.val:=by
+  have hdenv:B030.v den=max p0.val p1.val*min p0.val p1.val:=by
    rw[cc hden,hav,hbv]
-  have hdenpos:0< V den:=by
+  have hdenpos:0< B030.v den:=by
    rw[hdenv]
    apply Nat.mul_pos<;> omega
   obtain⟨⟨q,rem⟩,hdiv,h⟩:=a0 h
   obtain⟨hqv,hremv⟩:=eg val den ru q rem hdiv
   obtain⟨rs,hresult,h⟩:=a0 h
-  obtain⟨R0,hR0ok,hR0err,hR0char⟩:∃R0:Nat,(∀result1:U128,rs=result.Result.Ok result1→R0=result1.val)∧(∀err:errors.ErrorCode,rs=result.Result.Err err→2^128≤ R0)∧(if ru then V val≤ R0*V den∧(R0=0∨(R0-1)*V den< V val) else R0*V den≤ V val∧V val<(R0+1)*V den):=by
+  obtain⟨R0,hR0ok,hR0err,hR0char⟩:∃R0:Nat,(∀result1:U128,rs=result.Result.Ok result1→R0=result1.val)∧(∀err:errors.ErrorCode,rs=result.Result.Err err→2^128≤ R0)∧(if ru then B030.v val≤ R0*B030.v den∧(R0=0∨(R0-1)*B030.v den< B030.v val) else R0*B030.v den≤ B030.v val∧B030.v val<(R0+1)*B030.v den):=by
    cases ru with
    | false =>
     simp only[false_eq_true,if_false]at hresult ⊢
-    refine⟨V q,?_,?_,?_⟩
+    refine⟨B030.v q,?_,?_,?_⟩
     ·intro result1 hres
      rw[hres]at hresult
      exact (b6 hresult).1.symm
@@ -3668,11 +3666,11 @@ lemma di {p0 p1 liq:U128} {ru:Bool} {adu:token_math.AmountDeltaU64} (hlo:0< min 
     cases b with
     | true =>
      rw[if_pos rfl]at hresult
-     have hmod:V val%V den=0:=by
-      have h1:V rem=0:=hbiff.mp rfl
+     have hmod:B030.v val%B030.v den=0:=by
+      have h1:B030.v rem=0:=hbiff.mp rfl
       rw[hremv]at h1
       simpa using h1
-     refine⟨V q,?_,?_,?_⟩
+     refine⟨B030.v q,?_,?_,?_⟩
      ·intro result1 hres
       rw[hres]at hresult
       exact (b6 hresult).1.symm
@@ -3689,37 +3687,37 @@ lemma di {p0 p1 liq:U128} {ru:Bool} {adu:token_math.AmountDeltaU64} (hlo:0< min 
      rw[hum1']at hum1
      have humeq:um1'=um1:=ok_injective hum1
      subst humeq
-     have hum1val:V um1'=1:=by simpa using hum1'val
+     have hum1val:B030.v um1'=1:=by simpa using hum1'val
      obtain⟨um2,hum2,hresult⟩:=a0 hresult
      have hum2val:=cx hum2
      rw[hum1val]at hum2val
-     have hmod:V val%V den≠0:=by
+     have hmod:B030.v val%B030.v den≠0:=by
       intro hmod0
-      have h1:V rem≠0:=by
+      have h1:B030.v rem≠0:=by
        intro hr0
        have h2:=hbiff.mpr hr0
        simp at h2
       rw[hremv]at h1
       simp[hmod0]at h1
-     have hd2:1< V den:=by
+     have hd2:1< B030.v den:=by
       by_contra hle
-      have hd1:V den=1:=by omega
+      have hd1:B030.v den=1:=by omega
       rw[hd1,mod_one]at hmod
       exact hmod rfl
-     have hnpos:0< V val:=by
+     have hnpos:0< B030.v val:=by
       by_contra hle
       simp at hle
       rw[hle]at hmod
       simp at hmod
-     have hqlt:V q< V val:=by
+     have hqlt:B030.v q< B030.v val:=by
       rw[hqv]
       exact div_lt_self hnpos hd2
-     have hqbound:V q+1<2^256:=by
+     have hqbound:B030.v q+1<2^256:=by
       have h1:=c3 val
       omega
-     have hum2v:V um2=V val/V den+1:=by
+     have hum2v:B030.v um2=B030.v val/B030.v den+1:=by
       rw[hum2val,mod_eq_of_lt hqbound,hqv]
-     refine⟨V um2,?_,?_,?_⟩
+     refine⟨B030.v um2,?_,?_,?_⟩
      ·intro result1 hres
       rw[hres]at hresult
       exact (b6 hresult).1.symm
@@ -4098,10 +4096,10 @@ lemma cu {pr liq:U128} {am:U64} {input:Bool} {next:U128} (hprice:0< pr.val) (h:t
   have hieq:i=cast .U128 am:=(ok_injective hi).symm
   subst hieq
   obtain⟨product,hproduct,h⟩:=a0 h
-  have hproductv:V product=pr.val*am.val:=by
+  have hproductv:B030.v product=pr.val*am.val:=by
    rw[cc hproduct,a7]
   obtain⟨um,hum,h⟩:=a0 h
-  have humv:V um=liq.val*pr.val:=cc hum
+  have humv:B030.v um=liq.val*pr.val:=cc hum
   obtain⟨o,ho,h⟩:=a0 h
   obtain⟨r,hr,h⟩:=a0 h
   obtain⟨cf,hcf,h⟩:=a0 h
@@ -4119,59 +4117,59 @@ lemma cu {pr liq:U128} {am:U64} {input:Bool} {next:U128} (hprice:0< pr.val) (h:t
      rw[h1]
    rw[hov]at ho
    obtain⟨-,hvalv⟩:=bb ho
-   have hNv:V val=liq.val*pr.val*2^64:=by
+   have hNv:B030.v val=liq.val*pr.val*2^64:=by
     rw[hvalv,humv]
    obtain⟨um1,hum1,h⟩:=a0 h
    obtain⟨um1',hum1',hum1'val⟩:=ba 0#u128 liq
    rw[hum1']at hum1
    have hum1eq:um1'=um1:=ok_injective hum1
    subst hum1eq
-   have hum1v:V um1'=liq.val:=by simpa using hum1'val
+   have hum1v:B030.v um1'=liq.val:=by simpa using hum1'val
    obtain⟨lsl,hlsl,h⟩:=a0 h
    obtain⟨hlsl0,hlslwords⟩:=c6 hlsl
-   have hlslv:V lsl=liq.val*2^64:=by
-    have hw2:W um1' 2=0:=by
+   have hlslv:B030.v lsl=liq.val*2^64:=by
+    have hw2:B030.w um1' 2=0:=by
      have h1:=ba 0#u128 liq
      obtain⟨x,hx,hxv⟩:=h1
      have hxeq:um1'=x:=by
       rw[hum1']at hx
       exact ok_injective hx
      subst hxeq
-     have hv0:V um1'=liq.val:=by simpa using hxv
-     have hbound:V um1'<2^128:=by
+     have hv0:B030.v um1'=liq.val:=by simpa using hxv
+     have hbound:B030.v um1'<2^128:=by
       rw[hv0];exact aj liq
      by_contra hne
      have hpow:=ae um1' 3 (by omega) (by omega) hne
      norm_num at hpow
      omega
-    have hw3:W um1' 3=0:=by
+    have hw3:B030.w um1' 3=0:=by
      have h1:=ba 0#u128 liq
      obtain⟨x,hx,hxv⟩:=h1
      have hxeq:um1'=x:=by
       rw[hum1']at hx
       exact ok_injective hx
      subst hxeq
-     have hv0:V um1'=liq.val:=by simpa using hxv
-     have hbound:V um1'<2^128:=by
+     have hv0:B030.v um1'=liq.val:=by simpa using hxv
+     have hbound:B030.v um1'<2^128:=by
       rw[hv0];exact aj liq
      by_contra hne
      have hpow:=ae um1' 4 (by omega) (by omega) hne
      norm_num at hpow
      omega
     rw[aa,hlsl0,hlslwords 1 (by omega) (by omega),hlslwords 2 (by omega) (by omega),hlslwords 3 (by omega) (by omega),hw2]
-    show 0+2^64*W um1' 0+2^128*W um1' 1+2^192*0=liq.val*2^64
-    have hwords01:W um1' 0+2^64*W um1' 1=liq.val:=by
-     have h1:V um1'=W um1' 0+2^64*W um1' 1+2^128*W um1' 2+2^192*W um1' 3:=aa um1'
+    show 0+2^64*B030.w um1' 0+2^128*B030.w um1' 1+2^192*0=liq.val*2^64
+    have hwords01:B030.w um1' 0+2^64*B030.w um1' 1=liq.val:=by
+     have h1:B030.v um1'=B030.w um1' 0+2^64*B030.w um1' 1+2^128*B030.w um1' 2+2^192*B030.w um1' 3:=aa um1'
      rw[hw2,hw3]at h1
      omega
-    have h2:(W um1' 0+2^64*W um1' 1)*2^64=liq.val*2^64:=by
+    have h2:(B030.w um1' 0+2^64*B030.w um1' 1)*2^64=liq.val*2^64:=by
      rw[hwords01]
     nlinarith [h2]
    cases input with
    | true =>
     simp only[if_true]at h
     obtain⟨den,hden,h⟩:=a0 h
-    have hdenv:V den=liq.val*2^64+pr.val*am.val:=by
+    have hdenv:B030.v den=liq.val*2^64+pr.val*am.val:=by
      have h1:=cx hden
      rw[hlslv,hproductv]at h1
      rw[h1]
@@ -4193,7 +4191,7 @@ lemma cu {pr liq:U128} {am:U64} {input:Bool} {next:U128} (hprice:0< pr.val) (h:t
             exact (two_mul _).symm
        _<2^256:=pow_lt_pow_right₀ (by norm_num) (by norm_num)
      exact lt_trans (Nat.add_lt_add hmul1 hmul2) h192
-    have hdenpos:0< V den:=by
+    have hdenpos:0< B030.v den:=by
      rw[hdenv]
      have h1:0< pr.val*am.val:=Nat.mul_pos hprice (by omega)
      omega
@@ -4249,14 +4247,14 @@ lemma cu {pr liq:U128} {am:U64} {input:Bool} {next:U128} (hprice:0< pr.val) (h:t
     | false =>
      rw[if_neg (by simp)]at h
      have hlt:pr.val*am.val< liq.val*2^64:=by
-      have h1:¬ V lsl≤ V product:=by
+      have h1:¬ B030.v lsl≤ B030.v product:=by
        intro hle
        have h2:=hbiff.mpr hle
        simp at h2
       rw[hlslv,hproductv]at h1
       omega
      obtain⟨den,hden,h⟩:=a0 h
-     have hdenv:V den=liq.val*2^64-pr.val*am.val:=by
+     have hdenv:B030.v den=liq.val*2^64-pr.val*am.val:=by
       obtain⟨c,hc1,hsub⟩:=el hden
       rw[hlslv,hproductv]at hsub
       have hdenbound:=c3 den
@@ -4266,7 +4264,7 @@ lemma cu {pr liq:U128} {am:U64} {input:Bool} {next:U128} (hprice:0< pr.val) (h:t
         _=2^192:=by norm_num
       have h192:(2^192:Nat)<2^256:=pow_lt_pow_right₀ (by norm_num) (by norm_num)
       omega
-     have hdenpos:0< V den:=by
+     have hdenpos:0< B030.v den:=by
       rw[hdenv];omega
      obtain⟨r1,hr1,h⟩:=a0 h
      obtain⟨cf1,hcf1,h⟩:=a0 h
